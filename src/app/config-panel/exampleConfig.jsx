@@ -51,6 +51,14 @@ const ConfigPermissionMultiControl = observer(({ value, isDisabled, onValueChang
   );
 });
 
+// the folders a simulated file system holds: the demo warns about a path
+// that is not one of them, as an application would for a missing folder
+const folderExistingList = ['docs', 'docs/asset', 'docs/image', 'shared/asset'];
+
+function folderWarningGet(text) {
+  return folderExistingList.includes(text.replace(/\/+$/, '')) ? '' : `${text} does not exist (existing: ${folderExistingList.join(', ')})`;
+}
+
 function createConfigExampleConfig(configInput) {
   return makeAutoObservable({
     requestStateByPath: {},
@@ -104,6 +112,7 @@ const BasicConfigPanelExample = observer(({ storeSimServer }) => {
       {
         id: 'basic_group',
         label: 'Basic Settings',
+        description: 'A group may carry a description under its title.',
         type: 'group',
         children: [
           {
@@ -155,6 +164,30 @@ const BasicConfigPanelExample = observer(({ storeSimServer }) => {
         ]
       },
       {
+        id: 'list_group',
+        label: 'Lists and warnings',
+        type: 'group',
+        children: [
+          {
+            id: 'asset_folder_list',
+            label: 'Asset folders',
+            description: 'stringList: edit an entry in place, empty it or press its cross to remove it, type in the last row to add one; Enter or leaving a row commits the whole list',
+            type: 'stringList',
+            placeholder: 'add a folder',
+            valueWarningGet: folderWarningGet,
+            defaultValue: []
+          },
+          {
+            id: 'export_dir',
+            label: 'Export folder',
+            description: 'string with valueWarningGet: the warning slot is reserved, so typing never moves the field',
+            type: 'string',
+            valueWarningGet: folderWarningGet,
+            defaultValue: ''
+          }
+        ]
+      },
+      {
         id: 'availability_group',
         label: 'Item availability',
         type: 'group',
@@ -191,6 +224,8 @@ const BasicConfigPanelExample = observer(({ storeSimServer }) => {
     accent_tone: 'clear',
     permission_set: ['read'],
     theme: 'light',
+    asset_folder_list: ['docs/asset', 'docs/archive'],
+    export_dir: 'docs/image',
     sync_mode: 'manual',
     debug_trace: false
   }, {}, { deep: true }), []);
@@ -207,7 +242,9 @@ const BasicConfigPanelExample = observer(({ storeSimServer }) => {
   return (
     <Example title="Basic ConfigPanel">
       <Explanation>
-        Simple configuration panel with groups and basic field types. The last group shows item availability:
+        Simple configuration panel with groups and basic field types. &quot;Lists and warnings&quot; shows a <code>stringList</code> item and
+        <code>valueWarningGet</code>: a path not in the simulated folder set (<code>docs</code>, <code>docs/asset</code>, <code>docs/image</code>,
+        <code>shared/asset</code>) gets a warning icon (hover it), here <code>docs/archive</code>. The last group shows item availability:
         an item with <code>isDisabled</code> is greyed out (hover it for <code>disabledReason</code>), an item with <code>isHidden</code> is not rendered.
       </Explanation>
       <Controls>
@@ -572,7 +609,7 @@ const ConfigPanelExamplesPanel = observer(() => {
         <Explanation>
           <ul>
             <li>
-              <ExampleJumpLink data={{ exampleId: 'basic' }}>Basic</ExampleJumpLink> is a simple panel with groups and basic field types.
+              <ExampleJumpLink data={{ exampleId: 'basic' }}>Basic</ExampleJumpLink> is a simple panel with groups and basic field types, a string list, and value warnings.
             </li>
             <li>
               <ExampleJumpLink data={{ exampleId: 'tabs' }}>Tabs</ExampleJumpLink> uses vertical tabs for multiple sections.

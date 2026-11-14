@@ -72,9 +72,31 @@ const ScrollHorizontal = observer(function ScrollHorizontal({ data = {}, config 
       scrollVisualSet(scrollLeftNext);
       scrollCommitSchedule();
     };
+    // a control reached by keyboard focus is brought into view through the
+    // offset; the browser's own scroll of the clipped viewport is undone, it
+    // would add to the transform
+    const focusHandle = (event) => {
+      viewportEl.scrollLeft = 0;
+      const targetEl = event.target;
+      if (!(targetEl instanceof Element) || !trackRef.current) return;
+      const trackRect = trackRef.current.getBoundingClientRect();
+      const targetRect = targetEl.getBoundingClientRect();
+      const targetLeft = targetRect.left - trackRect.left;
+      const targetRight = targetLeft + targetRect.width;
+      const scrollLeftCurrent = scrollLeftRequestRef.current;
+      const viewportWidth = viewportEl.clientWidth;
+      let scrollLeftNext = scrollLeftCurrent;
+      if (targetLeft < scrollLeftCurrent) scrollLeftNext = targetLeft;
+      else if (targetRight > scrollLeftCurrent + viewportWidth) scrollLeftNext = targetRight - viewportWidth;
+      if (scrollLeftNext === scrollLeftCurrent) return;
+      scrollVisualSet(scrollLeftNext);
+      scrollCommitSchedule();
+    };
     viewportEl.addEventListener('wheel', wheelHandle, { passive: false });
+    viewportEl.addEventListener('focusin', focusHandle);
     return () => {
       viewportEl.removeEventListener('wheel', wheelHandle);
+      viewportEl.removeEventListener('focusin', focusHandle);
       if (scrollCommitTaskRef.current) globalThis.clearTimeout(scrollCommitTaskRef.current);
       scrollCommitTaskRef.current = null;
     };

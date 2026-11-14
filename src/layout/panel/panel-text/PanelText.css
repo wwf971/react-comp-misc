@@ -70,9 +70,6 @@
 
 .panel-text-body {
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 10px 14px 12px;
   color: #334155;
   font-size: 14px;
   font-weight: 400;
@@ -80,6 +77,15 @@
   text-align: left;
   white-space: pre-wrap;
   user-select: text;
+}
+
+/* layout defaults of the body, the popup backdrop and the popup size are
+   without specificity: the classes a caller gives (config.className,
+   config.bodyClassName, config.popupBackdropClassName) set their own */
+:where(.panel-text-body) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 10px 14px 12px;
 }
 
 .panel-text-body.is-custom-content {
@@ -133,9 +139,12 @@
   outline: none;
 }
 
+:where(.panel-text-popup-backdrop) {
+  z-index: 100000;
+}
+
 .panel-text-popup-backdrop {
   position: fixed;
-  z-index: 100000;
   inset: 0;
   display: grid;
   place-items: center;
@@ -158,8 +167,6 @@
   height: 100%;
 }
 
-/* the default size, without specificity, so the class a caller gives the
-   panel (config.className) sets its own size */
 :where(.panel-text.is-popup) {
   width: min(760px, calc(100vw - 48px));
   height: min(520px, calc(100vh - 48px));
@@ -190,8 +197,11 @@
   font-weight: 600;
 }
 
-.panel-text.is-popup .panel-text-body {
+:where(.panel-text.is-popup .panel-text-body) {
   padding: 6px 10px 8px;
+}
+
+.panel-text.is-popup .panel-text-body {
   font-size: 14px;
   line-height: 1.4;
 }

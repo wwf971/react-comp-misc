@@ -1,5 +1,7 @@
 # React Components Collection
 
+> **AI agents and contributors: read [AGENTS.md](AGENTS.md) first.** It points to every guidance document of this project: the architecture, adding and exporting a component, its demo, and the documents kept beside each component.
+
 A collection of reusable React components including Login, MasterDetail layout, and various icons.
 
 Test examples can be found [here](https://wwf971.github.io/react-comp-misc/)

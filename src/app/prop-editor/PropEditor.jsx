@@ -709,7 +709,9 @@ const PropEditor = observer(({ data = {}, config = {}, onEvent }) => {
                 <button
                   key={node.id}
                   type="button"
-                  className={`prop-editor-top-tab ${node.id === topSelected?.id ? 'is-selected' : ''}`}
+                  className={`prop-editor-top-tab ${node.id === topSelected?.id ? 'is-selected' : ''} ${node.isDisabled ? 'is-disabled' : ''}`.trim()}
+                  disabled={node.isDisabled === true}
+                  title={node.isDisabled && node.disabledReason ? node.disabledReason : undefined}
                   onClick={() => editorEventHandle('levelTopSelect', { levelId: node.id })}
                 >
                   {node.label}

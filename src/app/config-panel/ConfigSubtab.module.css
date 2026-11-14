@@ -68,6 +68,9 @@
   padding: 7px;
   overflow-x: hidden;
   overflow-y: auto;
+  /* the place of the vertical scrollbar is kept when a subtab is short, so
+     switching between a short and a long subtab never shifts the content */
+  scrollbar-gutter: stable;
   background: #ffffff;
 }
 

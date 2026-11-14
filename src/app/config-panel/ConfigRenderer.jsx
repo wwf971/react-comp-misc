@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { observer } from 'mobx-react-lite';
 import ConfigBool from './ConfigBool.jsx';
 import ConfigStr from './ConfigStr.jsx';
+import ConfigStrList from './ConfigStrList.jsx';
 import ConfigNumber from './ConfigNumber.jsx';
 import ConfigSelect from './ConfigSelect.jsx';
 import ConfigHorizontalViewport from './ConfigHorizontalViewport.jsx';
@@ -26,7 +27,7 @@ import {
   useConfigRuntime
 } from './ConfigUtils.jsx';
 
-const fieldTypeList = ['boolean', 'string', 'number', 'select', 'enum'];
+const fieldTypeList = ['boolean', 'string', 'stringList', 'number', 'select', 'enum'];
 
 function isFieldItem(item) {
   return fieldTypeList.includes(item?.type) || item?.comp || item?.compName;
@@ -246,6 +247,8 @@ function ConfigFieldControl({ item, itemPath, missingItemStrategy }) {
       return <ConfigBool item={item} itemPath={itemPath} />;
     case 'string':
       return <ConfigStr item={item} itemPath={itemPath} />;
+    case 'stringList':
+      return <ConfigStrList item={item} itemPath={itemPath} />;
     case 'number':
       return <ConfigNumber item={item} itemPath={itemPath} />;
     case 'select':
@@ -256,7 +259,7 @@ function ConfigFieldControl({ item, itemPath, missingItemStrategy }) {
       return (
         <ConfigInvalidItem
           item={item}
-          expectedText="field type boolean, string, number, select, or custom component"
+          expectedText="field type boolean, string, stringList, number, select, or custom component"
           className={`${baseStyles.configItem} ${baseStyles.configItemInvalid}`}
           label={getItemName(item) || 'Invalid item'}
         />
@@ -276,6 +279,7 @@ const ConfigFieldList = observer(function ConfigFieldList({ items, compPath, mis
           return (
             <div key={item.id} className={baseStyles.configGroup}>
               <div className={baseStyles.configGroupTitle}>{item.label}</div>
+              {item.description ? <div className={baseStyles.configGroupDescription}>{item.description}</div> : null}
               <ConfigNodeList
                 items={getItemChildren(item)}
                 compPath={itemPath}

@@ -192,7 +192,7 @@ export type ConfigOption = string | {
   labelText?: ReactNode;
   [key: string]: unknown;
 };
-export type ConfigItemType = 'group' | 'boolean' | 'string' | 'number' | 'select' | 'enum' | 'tab' | 'tab-group' | 'subtab' | string;
+export type ConfigItemType = 'group' | 'boolean' | 'string' | 'stringList' | 'number' | 'select' | 'enum' | 'tab' | 'tab-group' | 'subtab' | string;
 export type ConfigItem = {
   id: string;
   type: ConfigItemType;
@@ -208,6 +208,15 @@ export type ConfigItem = {
   compProps?: Record<string, unknown>;
   isFullWidth?: boolean;
   isFrameVisible?: boolean;
+  isDisabled?: boolean;
+  disabledReason?: string;
+  isHidden?: boolean;
+  // stringList: the text of the empty add row; entries kept unique (default true)
+  placeholder?: string;
+  isUnique?: boolean;
+  // string, stringList: a warning for one value ('' for none), shown in a
+  // slot that is always reserved
+  valueWarningGet?: (text: string, item: ConfigItem) => string;
   [key: string]: unknown;
 };
 export type ConfigOperationState = {
@@ -788,6 +797,57 @@ export type ScrollHorizontalProps = {
 };
 
 export const ScrollHorizontal: ComponentType<ScrollHorizontalProps>;
+
+// LaneLabel: the label of a lane of a scrolled list, kept readable while the list
+// scrolls (src/layout/lane-label/): centered in the view while its lane spans it,
+// at its own place while seen there, else a small indicator with an arrow
+export type LaneLabelData = {
+  text?: string;
+  content?: ReactNode;
+};
+
+export type LaneLabelConfig = {
+  isTextVertical?: boolean;
+  className?: string;
+  arrowSize?: number;
+};
+
+export type LaneLabelProps = {
+  data?: LaneLabelData;
+  config?: LaneLabelConfig;
+};
+
+export const LaneLabel: ComponentType<LaneLabelProps>;
+
+export type LaneLabelPlacementConfig = {
+  visibleRatioNaturalMin?: number;
+  visibleRatioIndicatorMax?: number;
+  indicatorGap?: number;
+};
+
+export type LaneLabelFollowConfig = LaneLabelPlacementConfig & {
+  viewportInsetTop?: number;
+  viewportInsetBottom?: number;
+};
+
+export type LaneLabelPlacementMode = 'center' | 'natural' | 'indicator' | 'outside';
+
+export type LaneLabelPlacement = {
+  mode: LaneLabelPlacementMode;
+  labelShift: number;
+  indicatorSide: 'top' | 'bottom' | '';
+  indicatorOffset: number;
+  visibleRatio: number;
+};
+
+export const laneLabelPlacementConfigDefault: Readonly<Required<LaneLabelPlacementConfig>>;
+export function getLaneLabelPlacement(
+  geometry: { viewportTop: number; viewportBottom: number; laneTop: number; laneBottom: number; labelSize: number; indicatorSize: number },
+  config?: LaneLabelPlacementConfig,
+  modePrevious?: LaneLabelPlacementMode | '',
+): LaneLabelPlacement;
+export function createLaneLabelFollow(elScroll: HTMLElement, config?: LaneLabelFollowConfig): { update: () => void; dispose: () => void };
+export function useLaneLabelFollow(config?: LaneLabelFollowConfig & { isEnabled?: boolean }): (elScroll: HTMLElement | null) => void;
 
 export type ToolbarGroupData = {
   id: string;

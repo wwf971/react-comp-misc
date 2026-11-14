@@ -1082,3 +1082,14 @@
 .prop-editor-error-dismiss:hover {
   background: #dfe6ef;
 }
+/* a top tab without a subject (isDisabled on the tab node): greyed out,
+   not selectable; disabledReason is its tooltip */
+.prop-editor-top-tab:disabled,
+.prop-editor-top-tab.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.prop-editor-top-tab:disabled:hover {
+  background: transparent;
+}

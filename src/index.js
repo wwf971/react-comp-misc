@@ -166,6 +166,11 @@ export { default as FolderBody } from "./layout/folder/ItemsListView.jsx";
 export { default as CellDropdown } from "./layout/folder/CellEditable.jsx";
 export { default as TreeView } from "./layout/tree/TreeView.jsx";
 export { default as ScrollHorizontal } from "./layout/scroll-horizontal/ScrollHorizontal.jsx";
+// the label of a lane of a scrolled list kept readable while it scrolls (used by
+// map-styles: the municipality dropdown of shikuchoson)
+export { default as LaneLabel } from "./layout/lane-label/LaneLabel.jsx";
+export { createLaneLabelFollow, useLaneLabelFollow } from "./layout/lane-label/laneLabelFollow.js";
+export { getLaneLabelPlacement, laneLabelPlacementConfigDefault } from "./layout/lane-label/laneLabelPlacement.js";
 export { default as Toolbar } from "./layout/toolbar/Toolbar.jsx";
 export { default as ItemList } from "./app/side-list/ItemList.jsx";
 export { default as ItemTree } from "./app/side-list/ItemTree.jsx";
