@@ -15,6 +15,6 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["src/**/*"],
+  "include": ["mobx/**/*", "mui/**/*"],
   "exclude": ["node_modules"]
 }

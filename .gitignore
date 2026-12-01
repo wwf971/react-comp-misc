@@ -4,6 +4,6 @@ node_modules/
 pnpm-lock.yaml
 
 TODO*
-src/layout/json-jotai/
+mobx/layout/json-jotai/
 
 *.zip

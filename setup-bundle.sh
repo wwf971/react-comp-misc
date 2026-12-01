@@ -36,7 +36,7 @@
   export default defineConfig({
     build: {
       lib: {
-        entry: 'src/index.ts',
+        entry: 'mobx/index.ts',
         formats: ['es']
       },
       rollupOptions: {

@@ -6,7 +6,7 @@ To open the test page in dev mode, run `pnpm run dev`.
 
 Components in the same group should share one example entry (one panel), not one registry row per tiny variant.
 
-For shared button helpers such as `ButtonWithDropDown`, put the demo in the button folder example panel, for example `src/component/button/example.jsx`.
+For shared button helpers such as `ButtonWithDropDown`, put the demo in the button folder example panel, for example `mobx/component/button/example.jsx`.
 
 Wrong:
 
@@ -35,7 +35,7 @@ For a panel containing multiple examples, explanation of/introduction to one spe
 
 ## Demo Layout Components
 
-Compose example panels with the standard components from `src/dev/demo/` (see the `Demo Layout` entry on the dev page for a live demo of these components themselves):
+Compose example panels with the standard components from `mobx/dev/demo/` (see the `Demo Layout` entry on the dev page for a live demo of these components themselves):
 
 ```jsx
 <DemoPanel>
@@ -53,12 +53,12 @@ For a group of related examples, use `ExampleGroup` with either `ExampleSwitcher
 
 Jump links: `<ExampleJumpLink data={{ exampleId, groupId?, pageKey? }}>label</ExampleJumpLink>` emits an `exampleJumpRequest` event which bubbles through levels: the nearest `ExampleGroup` store (switch inside the group), then the `DemoPanel` store (activate and scroll to targets in other groups or standalone examples with an `exampleId` prop), then the `onEvent` prop of `DemoPanel` (future page level jumps via `pageKey`). Each level returns `{ code: 0 }` when handled; `code < 0` bubbles on.
 
-Json output: to display json data (state dumps, payloads, current values), use `JsonDisplay` from `src/dev/demo/`: `<JsonDisplay data={value} />` (pass the value itself; the component stringifies it and renders in the unified sans-serif style). Never print json with ad hoc `pre`/`code` elements or per-example css.
+Json output: to display json data (state dumps, payloads, current values), use `JsonDisplay` from `mobx/dev/demo/`: `<JsonDisplay data={value} />` (pass the value itself; the component stringifies it and renders in the unified sans-serif style). Never print json with ad hoc `pre`/`code` elements or per-example css.
 
 - `config` sets the initial display state: `{ indentSize, isCollapsed, isStretchWidth }` (default: pretty, 2 spaces, stretch to the container width). Set `isStretchWidth` to `false` to shrink the block to the text width. Built-in controls at the top right corner of the block let the user switch pretty/one-line mode and tune the indent at runtime.
-- This ui state lives in a `StoreJsonDisplay` the component creates for itself; to share or control it, pass a `store` prop created with `createStoreJsonDisplay` from `src/dev/demo/demoStores.js`. Accepted control changes are reported through `onEvent` (`jsonCollapsedSet`, `jsonIndentSizeSet`).
+- This ui state lives in a `StoreJsonDisplay` the component creates for itself; to share or control it, pass a `store` prop created with `createStoreJsonDisplay` from `mobx/dev/demo/demoStores.js`. Accepted control changes are reported through `onEvent` (`jsonCollapsedSet`, `jsonIndentSizeSet`).
 
-Simulated server: when an example simulates server round trips (average delay plus chance failure), use the standard sim server from `src/dev/demo/`; never implement ad hoc per-example delay/failure code or controls.
+Simulated server: when an example simulates server round trips (average delay plus chance failure), use the standard sim server from `mobx/dev/demo/`; never implement ad hoc per-example delay/failure code or controls.
 
 - `createStoreSimServer({ delayAvgMs, failRatePercent })` creates the store; `await storeSimServer.requestRun(labelText)` resolves `{ code, message }` after a uniform 0.5x-1.5x of `delayAvgMs`, failing at `failRatePercent` chance.
 - `<SimServerControl labelText="..." store={storeSimServer} />` renders the tuning ui (delay, fail rate, live pending count). Place it at page level (directly under `DemoPanel`), group level (inside the group `Controls`), or example level (inside the example `Controls`), and pass the same store to every example the control should govern.

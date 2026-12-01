@@ -1,0 +1,122 @@
+/* LaneLabel (LaneLabel.jsx): the label of a lane. The follower of its scroll
+   container (laneLabelFollow.js) chooses how it is shown, data-lane-label-mode
+   and data-lane-label-side on the root; where it then stands while the list
+   scrolls is kept by the browser, position: sticky, in the same frame as the
+   scroll (a position written by a script on a scroll event lags it, and the
+   label is seen to leave its place and come back). The lengths the sticky
+   offsets need are written by the follower and change only with a size:
+     on the scroll container   --lane-label-view-size     px, the visible part's height
+                               --lane-label-inset-top, --lane-label-inset-bottom
+                               --lane-label-gap           px, edge to indicator
+     on the root               --lane-label-main-size     px, the label's height
+   A sticky offset counts from inside the scroll container's padding: so does
+   the follower's visible part. Without a follower the label stands at its own place. */
+
+/* the root fills its lane (a flex or grid container), in any writing mode */
+.lane-label {
+  position: relative;
+  flex: 1 1 auto;
+  align-self: stretch;
+  justify-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lane-label-main {
+  transition: opacity 0.12s ease, visibility 0.12s;
+}
+
+/* a shorter lane: the label at its own place, held a gap inside the edges of the
+   view rather than passing them, never past its lane */
+.lane-label[data-lane-label-mode='natural'] .lane-label-main {
+  position: sticky;
+  top: calc(var(--lane-label-inset-top, 0px) + var(--lane-label-gap, 2px));
+  bottom: calc(var(--lane-label-inset-bottom, 0px) + var(--lane-label-gap, 2px));
+}
+
+/* a lane as tall as the view: the label at the middle of the view, or as near to it
+   as the lane allows (an end of the lane in view pushes it along) */
+.lane-label[data-lane-label-mode='center'] .lane-label-main {
+  position: sticky;
+  top: calc(var(--lane-label-inset-top, 0px) + (var(--lane-label-view-size, 0px) - var(--lane-label-main-size, 0px)) / 2);
+  bottom: calc(var(--lane-label-inset-bottom, 0px) + (var(--lane-label-view-size, 0px) - var(--lane-label-main-size, 0px)) / 2);
+}
+
+.lane-label.is-text-vertical .lane-label-main,
+.lane-label.is-text-vertical .lane-label-indicator-text {
+  writing-mode: vertical-rl;
+}
+
+/* the track of the indicator: as tall as the lane, the indicator at its end on
+   the side of the label; physical positions, so the lane's writing mode does not
+   turn it */
+.lane-label-indicator-track {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  writing-mode: horizontal-tb;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: var(--lane-label-gap, 2px);
+  pointer-events: none;
+}
+
+.lane-label[data-lane-label-side='bottom'] .lane-label-indicator-track {
+  justify-content: flex-end;
+  padding-top: 0;
+  padding-bottom: var(--lane-label-gap, 2px);
+}
+
+/* the indicator: the text, small and light, with an arrow toward the label; it
+   stays at the edge of the view while its lane passes it, and leaves with the lane */
+.lane-label-indicator {
+  position: sticky;
+  top: calc(var(--lane-label-inset-top, 0px) + var(--lane-label-gap, 2px));
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  color: var(--lane-label-indicator-color, #8795a6);
+  font-size: var(--lane-label-indicator-font-size, 10px);
+  font-weight: 650;
+  line-height: 1.05;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease, visibility 0.12s;
+}
+
+.lane-label[data-lane-label-side='bottom'] .lane-label-indicator {
+  top: auto;
+  bottom: calc(var(--lane-label-inset-bottom, 0px) + var(--lane-label-gap, 2px));
+}
+
+.lane-label-indicator-arrow {
+  display: flex;
+}
+
+.lane-label-indicator-arrow.is-down {
+  display: none;
+}
+
+.lane-label[data-lane-label-side='bottom'] .lane-label-indicator-arrow.is-up {
+  display: none;
+}
+
+.lane-label[data-lane-label-side='bottom'] .lane-label-indicator-arrow.is-down {
+  display: flex;
+}
+
+.lane-label[data-lane-label-mode='indicator'] .lane-label-main {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.lane-label[data-lane-label-mode='indicator'] .lane-label-indicator {
+  opacity: 1;
+  visibility: visible;
+}

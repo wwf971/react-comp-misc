@@ -2,46 +2,56 @@
   "name": "@wwf971/react-comp-misc",
   "version": "0.0.1",
   "type": "module",
-  "main": "./src/index.js",
-  "module": "./src/index.js",
-  "types": "./src/index.d.ts",
+  "main": "./mobx/index.js",
+  "module": "./mobx/index.js",
+  "types": "./mobx/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.d.ts",
-      "import": "./src/index.js",
-      "default": "./src/index.js"
+      "types": "./mobx/index.d.ts",
+      "import": "./mobx/index.js",
+      "default": "./mobx/index.js"
     },
-    "./MasterDetail": "./src/layout/MasterDetail.tsx",
-    "./MasterDetail.css": "./src/layout/MasterDetail.css",
-    "./TabsOnTop": "./src/layout/tab/TabsOnTop.jsx",
-    "./TabsOnTop.css": "./src/layout/tab/TabsOnTop.css",
-    "./folder.css": "./src/layout/folder/folder.css",
-    "./PathBar": "./src/component/path/PathBar.jsx",
-    "./PathBar.css": "./src/component/path/PathBar.css",
-    "./KeyValues": "./src/component/key-value/KeyValues.jsx",
-    "./KeyValuesComp": "./src/component/key-value/KeyValuesComp.jsx",
-    "./KeyValues.css": "./src/component/key-value/KeyValues.css",
-    "./Icon": "./src/icon/Icon.jsx",
-    "./SpinningCircle": "./src/icon/SpinningCircle.jsx",
-    "./RefreshIcon": "./src/icon/RefreshCounterClockwise.jsx",
-    "./PdfIcon": "./src/icon/PdfIcon.jsx",
-    "./CrossIcon": "./src/icon/CrossIcon.jsx",
-    "./DragIcon": "./src/icon/DragIcon.jsx",
-    "./TreeView": "./src/layout/tree/TreeView.jsx",
-    "./Login": "./src/component/auth/Login.jsx",
-    "./Menu": "./src/component/menu/Menu.jsx",
-    "./MenuContext": "./src/component/menu/MenuContext.jsx",
-    "./MenuCore": "./src/component/menu/MenuCore.jsx",
-    "./MenuDropDown": "./src/component/menu/MenuDropDown.jsx",
-    "./Menu.css": "./src/component/menu/Menu.css",
+    "./mobx": {
+      "types": "./mobx/index.d.ts",
+      "import": "./mobx/index.js",
+      "default": "./mobx/index.js"
+    },
+    "./mobx/*": "./mobx/*",
+    "./mui": "./mui/index.jsx",
+    "./mui/desk": "./mui/desk/index.js",
+    "./mui/*": "./mui/*",
+    "./MasterDetail": "./mobx/layout/MasterDetail.tsx",
+    "./MasterDetail.css": "./mobx/layout/MasterDetail.css",
+    "./TabsOnTop": "./mobx/layout/tab/TabsOnTop.jsx",
+    "./TabsOnTop.css": "./mobx/layout/tab/TabsOnTop.css",
+    "./folder.css": "./mobx/layout/folder/folder.css",
+    "./PathBar": "./mobx/component/path/PathBar.jsx",
+    "./PathBar.css": "./mobx/component/path/PathBar.css",
+    "./KeyValues": "./mobx/component/key-value/KeyValues.jsx",
+    "./KeyValuesComp": "./mobx/component/key-value/KeyValuesComp.jsx",
+    "./KeyValues.css": "./mobx/component/key-value/KeyValues.css",
+    "./Icon": "./mobx/icon/Icon.jsx",
+    "./SpinningCircle": "./mobx/icon/SpinningCircle.jsx",
+    "./RefreshIcon": "./mobx/icon/RefreshCounterClockwise.jsx",
+    "./PdfIcon": "./mobx/icon/PdfIcon.jsx",
+    "./CrossIcon": "./mobx/icon/CrossIcon.jsx",
+    "./DragIcon": "./mobx/icon/DragIcon.jsx",
+    "./TreeView": "./mobx/layout/tree/TreeView.jsx",
+    "./Login": "./mobx/component/auth/Login.jsx",
+    "./Menu": "./mobx/component/menu/Menu.jsx",
+    "./MenuContext": "./mobx/component/menu/MenuContext.jsx",
+    "./MenuCore": "./mobx/component/menu/MenuCore.jsx",
+    "./MenuDropDown": "./mobx/component/menu/MenuDropDown.jsx",
+    "./Menu.css": "./mobx/component/menu/Menu.css",
     "./idUtils": {
-      "types": "./src/index.d.ts",
-      "import": "./src/app/id/idUtils.js",
-      "default": "./src/app/id/idUtils.js"
+      "types": "./mobx/index.d.ts",
+      "import": "./mobx/app/id/idUtils.js",
+      "default": "./mobx/app/id/idUtils.js"
     },
-    "./DatabaseSetup.css": "./src/database/DatabaseSetup.css",
-    "./TableManage.css": "./src/database/TableManage.css",
-    "./EndpointCard": "./src/database/EndpointCard.jsx"
+    "./DatabaseSetup.css": "./mobx/database/DatabaseSetup.css",
+    "./TableManage.css": "./mobx/database/TableManage.css",
+    "./EndpointCard": "./mobx/database/EndpointCard.jsx",
+    "./package.json": "./package.json"
   },
   "scripts": {
     "dev": "vite",
@@ -57,11 +67,28 @@
     "react-dom": "^19.2.3",
     "react-router-dom": "^7.18.0",
     "typescript": "^5.7.2",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@mui/material": "^7.3.0",
+    "@mui/icons-material": "^7.3.0"
   },
   "peerDependencies": {
     "react": ">=18.0.0",
-    "react-dom": ">=18.0.0"
+    "react-dom": ">=18.0.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@mui/material": "^7.3.0",
+    "@mui/icons-material": "^7.3.0",
+    "codemirror": "^6.0.0",
+    "@codemirror/state": "^6.0.0",
+    "@codemirror/view": "^6.0.0",
+    "@codemirror/language": "^6.0.0",
+    "@codemirror/lint": "^6.0.0",
+    "@codemirror/lang-sql": "^6.0.0",
+    "@codemirror/lang-xml": "^6.0.0",
+    "@codemirror/legacy-modes": "^6.0.0",
+    "@lezer/highlight": "^1.0.0"
   },
   "dependencies": {
     "@mdx-js/mdx": "^3.1.1",
@@ -72,5 +99,46 @@
     "style-to-js": "^2.0.2",
     "vis-data": "^8.0.5",
     "vis-timeline": "^8.5.4"
+  },
+  "peerDependenciesMeta": {
+    "@emotion/react": {
+      "optional": true
+    },
+    "@emotion/styled": {
+      "optional": true
+    },
+    "@mui/material": {
+      "optional": true
+    },
+    "@mui/icons-material": {
+      "optional": true
+    },
+    "codemirror": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    },
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/lint": {
+      "optional": true
+    },
+    "@codemirror/lang-sql": {
+      "optional": true
+    },
+    "@codemirror/lang-xml": {
+      "optional": true
+    },
+    "@codemirror/legacy-modes": {
+      "optional": true
+    },
+    "@lezer/highlight": {
+      "optional": true
+    }
   }
 }

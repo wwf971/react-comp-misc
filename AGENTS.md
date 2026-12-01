@@ -4,6 +4,40 @@
 
 This file points to the guidance written for this project. Read the general documents before changing anything, and the documents of a component before changing that component.
 
+## Two parts
+
+| folder | what | imported as | its guide |
+| --- | --- | --- | --- |
+| `mobx/` | the components of React and MobX | the root import `@wwf971/react-comp-misc` (also `/mobx`, and `/mobx/<path>` for one module) | this file, `doc/` |
+| `mui/` | the Material UI kit: general components for apps and pages drawn with Material UI, its theme, the desk, the host through which an app gives what the components need of it | `@wwf971/react-comp-misc/mui`, `/mui/desk`, `/mui/<File>.jsx` | [mui/README.md](mui/README.md), its table [Which component for which need](mui/README.md#which-component) |
+
+**The parts are separate entries, so a project taking one never takes the other's index with it**: the root index never imports `mui/`, and a module of `mui/` takes a module of `mobx/` by its own file (`../mobx/layout/folder/FolderView.jsx`), never by the root import. Keep it so: a component of one part used by the other is imported by its path. Material UI, emotion and codemirror are peer dependencies (optional): the app's own copy, deduped (`mui/vite.cjs`); they are dev dependencies here so that a react-doc page (which has no Material UI of its own) finds one copy beside the kit.
+
+## Which component for which need
+
+This table is the mobx part's. **An app or a page drawn with Material UI** takes its components from the Material UI kit instead: [its own table](mui/README.md#which-component).
+
+The components here exist so that other projects do not build them again. **An agent working in another project (a react-doc package, an app) who needs one of these pieces of UI uses the component here, from the root import, and does not write its own**: a hand-made `<table>` with its own head and widths, a tree, tabs or a menu of its own is a second copy to keep right, and drifts. A need nothing here answers is met by adding a component here ([doc/comp_add.md](doc/comp_add.md)), not inside that project.
+
+| Need | Component | Read first |
+| --- | --- | --- |
+| a table or a list of items, its columns resized and moved, its head on top while its rows scroll | `FolderView` (`config.bodyHeight`, `compBodyByColId`, `colWidthById` + `colResize`, `colsOrder` + `colReorder`, `selectionMode`) | [comp_folder_useage.md](mobx/layout/folder/comp_folder_useage.md), [folder.md](mobx/layout/folder/folder.md) |
+| a tree; a side list | `TreeView`, `ItemTree`; `ItemList` | [comp_treeview_useage.md](mobx/layout/tree/comp_treeview_useage.md) |
+| tabs | `TabsOnTop`, `TabPanelDeferred` | [comp_tab.md](mobx/layout/tab/comp_tab.md) |
+| a menu: a right click, a drop-down | `Menu`, `MenuContext`, `MenuDropDown` | [comp_menu.md](mobx/component/menu/comp_menu.md) |
+| a choice among a few | `SegmentedControl` | |
+| settings; the properties of a thing | `ConfigPanel` and its variants; `PropEditor` | [comp_config_useage.md](mobx/app/config-panel/comp_config_useage.md); [comp_prop_editor.md](mobx/app/prop-editor/comp_prop_editor.md) |
+| key and value pairs | `KeyValues`, `MetadataKeyValues` | |
+| json shown or edited | `JsonComp`, `JsonCompMobx` | [json-mobx.md](mobx/layout/json-mobx/json-mobx.md) |
+| a row wider than its place, moved by the wheel; a toolbar of groups | `ScrollHorizontal`; `Toolbar` | |
+| the label of a band of a scrolled list | `LaneLabel`, `useLaneLabelFollow` | the header comments of `mobx/layout/lane-label/` |
+| a value edited in place, a number, a color, a date | `EditableValueComp`, `NumValue`, `ColorPicker`, `DateSelector` | |
+| a timeline | `TimelineLinear`, `TimelineEvent` | [comp_timeline_event.md](mobx/component/timeline-event/comp_timeline_event.md) |
+| sign-in | `Login`, `AuthStatusButton`, `createAuthStore` | [comp_auth.md](mobx/component/auth/comp_auth.md) |
+| icons | the icons exported here (`UpIcon`, `CrossIcon`, …) | |
+
+In a react-doc page, some pieces are the page's own and are taken from `@wwf971/react-doc` instead: the dialog of a component (`PanelPopup` of react-doc, the page's panel contract), a popover under a control (`AnchoredPopover`), the buttons beside a thing edited in place (`EditButtonGroup`), a value typed in place (the cell edit layer); and a path bar over the places of a tree of paths is the path-based view of react-doc's package cloud-dev-vis (`PathNavBar`). React-doc's `AGENTS.md` lists them ("Reuse before building").
+
 ## General guidance (`doc/`)
 
 | Document | Read it when |
@@ -12,14 +46,14 @@ This file points to the guidance written for this project. Read the general docu
 | [doc/comp_add.md](doc/comp_add.md) | adding a component: the workflow (design, source folder, export, demo) |
 | [doc/comp_export.md](doc/comp_export.md) | exporting a component, or importing one in another project: root import only |
 | [doc/comp_test_example.md](doc/comp_test_example.md) | writing the demo of a component on the dev test page: `DemoPanel`, `Example`, `Controls`, `CompDemoArea`, example groups and jump links, `JsonDisplay`, the simulated server, demo state in MobX stores |
-| [src/third_party/shadcn/shadcn_useage.md](src/third_party/shadcn/shadcn_useage.md) | giving a component the look of shadcn/ui: plain css ported by hand, never Tailwind or Radix at run time |
+| [mobx/third_party/shadcn/shadcn_useage.md](mobx/third_party/shadcn/shadcn_useage.md) | giving a component the look of shadcn/ui: plain css ported by hand, never Tailwind or Radix at run time |
 
 The points most often missed:
 
 - **A render component takes `data`, `config` and `onEvent`**, renders loyally from them and changes neither itself; every container between a store and a component forwards both directions ([comp_design.md](doc/comp_design.md)).
-- **New source is `.jsx` / `.js`**; public types are declared in `src/index.d.ts` only.
-- **Export from `src/index.js` only**, with matching declarations in `src/index.d.ts`; never a barrel `index.js` inside a component folder; consumers import from the package root, never from an inner path ([comp_export.md](doc/comp_export.md)).
-- **Every component has a demo on the dev test page**: an `exampleXxx.jsx` beside it, built with the demo layout components of `src/dev/demo/`, one entry per component group in `src/test-page/examples.jsx`; the ui state of a demo lives in MobX stores, not `useState` ([comp_test_example.md](doc/comp_test_example.md)).
+- **New source is `.jsx` / `.js`**; public types are declared in `mobx/index.d.ts` only.
+- **Export from `mobx/index.js` only**, with matching declarations in `mobx/index.d.ts`; never a barrel `index.js` inside a component folder; consumers import from the package root, never from an inner path ([comp_export.md](doc/comp_export.md)).
+- **Every component has a demo on the dev test page**: an `exampleXxx.jsx` beside it, built with the demo layout components of `mobx/dev/demo/`, one entry per component group in `mobx/test-page/examples.jsx`; the ui state of a demo lives in MobX stores, not `useState` ([comp_test_example.md](doc/comp_test_example.md)).
 
 ## Documents of components (beside their source)
 
@@ -27,16 +61,16 @@ A component with behavior that is easy to get wrong has documents in its own fol
 
 | Component | Design / implementation | Using it |
 | --- | --- | --- |
-| `ConfigPanel` and its variants (`src/app/config-panel/`) | [comp_config.md](src/app/config-panel/comp_config.md) | [comp_config_useage.md](src/app/config-panel/comp_config_useage.md) |
-| `PropEditor` (`src/app/prop-editor/`) | [comp_prop_editor.md](src/app/prop-editor/comp_prop_editor.md): controls before a title, alignment of key and value cells | |
-| `Login`, `AuthStatusButton`, `createAuthStore` (`src/component/auth/`) | [comp_auth.md](src/component/auth/comp_auth.md) | |
-| `Menu` (`src/component/menu/`) | [comp_menu.md](src/component/menu/comp_menu.md): right click while a menu is open, scrolling while open | |
-| `TimelineEvent` (`src/component/timeline-event/`) | [comp_timeline_event.md](src/component/timeline-event/comp_timeline_event.md) | |
-| `FolderView` (`src/layout/folder/`) | [comp_folder.md](src/layout/folder/comp_folder.md): selection order, column resize; [folder.md](src/layout/folder/folder.md): props and events | [comp_folder_useage.md](src/layout/folder/comp_folder_useage.md) |
-| `JsonCompMobx` (`src/layout/json-mobx/`) | [json-mobx.md](src/layout/json-mobx/json-mobx.md), [json-mobx-drag.md](src/layout/json-mobx/json-mobx-drag.md) (drag move) | |
-| `TabsOnTop`, `TabPanelDeferred` (`src/layout/tab/`) | [comp_tab.md](src/layout/tab/comp_tab.md) | |
-| `TreeView` (`src/layout/tree/`), and `ItemTree` built on it (`src/app/side-list/`) | [comp_treeview.md](src/layout/tree/comp_treeview.md): drag to move | [comp_treeview_useage.md](src/layout/tree/comp_treeview_useage.md): the related components, context menu, expand and collapse, scrolling |
-| `LaneLabel`, `useLaneLabelFollow` (`src/layout/lane-label/`) | no document: the header comments of `laneLabelPlacement.js` (the rules) and `laneLabelFollow.js` (what the follower writes, the contract of a lane) | the header comment of `LaneLabel.jsx` |
+| `ConfigPanel` and its variants (`mobx/app/config-panel/`) | [comp_config.md](mobx/app/config-panel/comp_config.md) | [comp_config_useage.md](mobx/app/config-panel/comp_config_useage.md) |
+| `PropEditor` (`mobx/app/prop-editor/`) | [comp_prop_editor.md](mobx/app/prop-editor/comp_prop_editor.md): controls before a title, alignment of key and value cells | |
+| `Login`, `AuthStatusButton`, `createAuthStore` (`mobx/component/auth/`) | [comp_auth.md](mobx/component/auth/comp_auth.md) | |
+| `Menu` (`mobx/component/menu/`) | [comp_menu.md](mobx/component/menu/comp_menu.md): right click while a menu is open, scrolling while open | |
+| `TimelineEvent` (`mobx/component/timeline-event/`) | [comp_timeline_event.md](mobx/component/timeline-event/comp_timeline_event.md) | |
+| `FolderView` (`mobx/layout/folder/`) | [comp_folder.md](mobx/layout/folder/comp_folder.md): selection order, column resize; [folder.md](mobx/layout/folder/folder.md): props and events | [comp_folder_useage.md](mobx/layout/folder/comp_folder_useage.md) |
+| `JsonCompMobx` (`mobx/layout/json-mobx/`) | [json-mobx.md](mobx/layout/json-mobx/json-mobx.md), [json-mobx-drag.md](mobx/layout/json-mobx/json-mobx-drag.md) (drag move) | |
+| `TabsOnTop`, `TabPanelDeferred` (`mobx/layout/tab/`) | [comp_tab.md](mobx/layout/tab/comp_tab.md) | |
+| `TreeView` (`mobx/layout/tree/`), and `ItemTree` built on it (`mobx/app/side-list/`) | [comp_treeview.md](mobx/layout/tree/comp_treeview.md): drag to move | [comp_treeview_useage.md](mobx/layout/tree/comp_treeview_useage.md): the related components, context menu, expand and collapse, scrolling |
+| `LaneLabel`, `useLaneLabelFollow` (`mobx/layout/lane-label/`) | no document: the header comments of `laneLabelPlacement.js` (the rules) and `laneLabelFollow.js` (what the follower writes, the contract of a lane) | the header comment of `LaneLabel.jsx` |
 
 A component without a document is described by the comments of its source and by its demo (`exampleXxx.jsx` beside it). A new document of a component lies beside it, named like those above (`comp_{name}.md`, `comp_{name}_useage.md`), and gets a row in this table.
 
@@ -48,4 +82,4 @@ pnpm run dev      # the dev test page: every demo, one entry per component group
 pnpm run build    # the static test page (published by gh-pages.sh)
 ```
 
-There is no test runner. A pure module may carry a `*.test.js` beside it, run with `node --test <file>` (for instance `src/layout/lane-label/laneLabelPlacement.test.js`).
+There is no test runner. A pure module may carry a `*.test.js` beside it, run with `node --test <file>` (for instance `mobx/layout/lane-label/laneLabelPlacement.test.js`).

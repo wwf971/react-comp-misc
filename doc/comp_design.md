@@ -157,7 +157,7 @@ Import rules for consumers: [comp_export.md](./comp_export.md).
 - Export every public symbol from **`./src/index.js`** only (see [Export Components from This Project](#export-components-from-this-project)).
 - Importers use the package root: `import { TreeView } from '@wwf971/react-comp-misc'`.
 
-This is **not** the same as forbidding `index.d.ts`. The rule below applies to **extra barrel files inside feature folders** (e.g. `database/index.js` inside a feature folder), not to the single package entrypoints at `src/`.
+This is **not** the same as forbidding `index.d.ts`. The rule below applies to **extra barrel files inside feature folders** (e.g. `database/index.js` inside a feature folder), not to the single package entrypoints at `mobx/`.
 
 ## Public API (types)
 

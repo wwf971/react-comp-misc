@@ -1,0 +1,165 @@
+# The Material UI kit
+
+`mui/` is the part of react-comp-misc drawn with Material UI: general components for apps and pages, in one look (the look of react-doc). The rest of the package, its components of React and MobX, is `mobx/` (its root import, `@wwf971/react-comp-misc`). The two parts are separate entries: **a project that takes only this kit never takes the mobx part's index with it**, and the kit takes from the mobx part only the few modules it draws with (the folder view under the desk's table), each by its own file.
+
+<a id="which-component"></a>
+
+## Which component for which need
+
+**Before writing a piece of UI in an app or a page drawn with Material UI, find it here and use it**; what it lacks is added to it here, general. A hand-made table, tree, dialog, search field or switch beside these is a second copy to keep right, and drifts. The header comment of each file says what it is, what it keeps and what it takes. `/mui` is `@wwf971/react-comp-misc/mui`; a file is `@wwf971/react-comp-misc/mui/<file>`.
+
+| need | component | from |
+| --- | --- | --- |
+| the page of a thing and its parts; its head kept in sight while it scrolls | `Page`, `Section`, `PartCard`, `TitleLine`, `HeadLine`, `StickyHead` (`Page` has it); cards in columns: `CardColumns` | `/mui`; `CardColumns.jsx` |
+| rows in columns, widths resized by the reader and remembered | `DataTable` (`tableId`), its row buttons `RowActions`; a cell that grows without moving its column: `CellFill`, `countPad` | `/mui` |
+| rows a person puts in order | `ReorderTable` (`disabledWhy`; a press on its handle or arrows never opens the row); the order kept as a rank per thing, written as few as can be: `rankMove` ([Ranks and order](#ranks)) | `ReorderTable.jsx`; `rank.js` |
+| <a id="order-switch"></a>which order a list is shown in: the person's own (dragged) or by a column, either way up | `OrderSwitch`, the pure `orderApply` / `orderOf` ([Ranks and order](#order)) | `OrderSwitch.jsx`; `list-order.js` |
+| a page in two modes (a canvas, its sections), or many things as icons or a list | `PageModeSwitch` with `pageModeListOf` or `viewModeListOf` (`isIconOnly` in a narrow bar) | `PageModeSwitch.jsx` |
+| many things of one kind as icons or as a list, as a file manager shows files | `ItemGallery` (`look: document` for a thing that is a document; `onReorder`: tiles and rows dragged in the person's order) | `ItemGallery.jsx` |
+| a thing read as a document, read only | `DocumentSheet`, `DocumentSection`, `DocumentPart` | `DocumentSheet.jsx` |
+| something made through choices that decide what comes next | `StepDialog`: a questionnaire, one question a step; a question of a few answers: `ChoiceCards` | `StepDialog.jsx` |
+| a form to create or edit something | `FormDialog` (`actionWhy`), `FormStack`, `SelectField` (searched where it opens), `NameField`, `CheckList`, `FolderField` | `/mui`; `FormFields.jsx` |
+| details in a popup; a thing read whole in a popup | `DetailDialog`; `DetailDialog isLarge` | `/mui` |
+| a number typed, stepped or dragged sideways (never a TextField of type number) | `NumberField` | `NumberField.jsx` |
+| a list searched by words; a whole app found by words (a desk's bar) | `SearchField` (`className="desk-kit-find" fullWidth={false}` in a bar), the words read by `wordListOf` | `/mui`; `name-match.js` |
+| a button running an action, greyed out with its reason | `ActionButton` (`disabledWhy`), `WhyDisabled` around any other control; several actions behind one icon: `ActionMenu` | `/mui` |
+| <a id="a-bar-of-controls"></a>the controls of something drawn elsewhere, stood among the host's own (the bar of a mode of a react-doc frontend object, handed by `onBarChange`): buttons, a choice side by side, a menu whose entries have their own buttons, a line between groups | `ControlBar` (`controlList`, `message`; every word the caller's) | `ControlBar.jsx` |
+| a state, label and value, progress, an empty place | `StatusChip`, `KeyValue`, `Bar`, `Empty`; chips narrowing a view: `BarChip`, `FilterChipSet` | `/mui` |
+| naming a thing anywhere, with its mark; renaming it | `ResourceLink`, `ResourceLinkList`, `ResourceIcon`, `NameCell` (`isWrapAllowed`: a long name breaks in a table short of room); `RenameButton` | `/mui` |
+| the few basic things of something, alike | `FactTileGrid`, `FactTile` | `FactTile.jsx` |
+| words bold while chosen, as wide either way (never a `fontWeight` by a condition) | `SteadyText` | `SteadyText.jsx` |
+| something wider than its place, scrolled sideways (never an `overflowX: auto` of its own) | `SidewaysScroll` (`DataTable` has it) | `SidewaysScroll.jsx` |
+| two panes with an edge the reader drags | `PanelSplit` | `PanelSplit.jsx` |
+| folders and what they hold: **the compact tree, the file tree** (searched, renamed, dragged) | `TreeView` | `TreeView.jsx` |
+| things in a hierarchy as marks joined by lines, folded on their forks | `IconTree` (needs the host's `DiagramStill`) | `IconTree.jsx` |
+| conditions joined by AND, OR, NOT, edited and drawn (never a second and/or/not tree) | `LogicEditor`, `LogicDiagram`, the pure `logic-expr.js` | `LogicEditor.jsx`, `LogicDiagram.jsx` |
+| many things of one kind, each with a state (tasks, workers) | `BlockMap` | `BlockMap.jsx` |
+| names as tags under a search; names ticked under a search | `NameTagSearch`, `Highlight`; `NameTickList` | `NameTag.jsx`; `NameTickList.jsx` |
+| lines a reader picks and copies; a text put on the clipboard | `LogList`; `textCopy` | `LogList.jsx` |
+| small badges saying what a thing is | `TagList` | `TagList.jsx` |
+| code written or read | `CodeEditor` (takes codemirror) | `CodeEditor.jsx` |
+| a time shown (with its zone), a size of bytes | `timeShort`, `sizeText`; in a table that may be short of room, `TimeText` (breaks between date and clock) | `/mui` |
+| an app in the whole window drawn as a desk: bar, places, path, a table or icons of what a place holds, names typed in place | `DeskShell`, `DeskBar`, `DeskSide`, `DeskPath`, `DeskTable`, `DeskIconGrid`, `DeskNameField`, … ([The desk](#the-desk)) | `/mui/desk` |
+| the look: light and dark, dense controls of one height | `theme` (system), `themeOfMode` (a page's own switch) ([The theme](#the-theme)) | `theme.js` |
+
+What the components need of the app they are in (its words, store, kinds, diagrams) is given once through [the host](#the-host); an app built by vite takes the kit as [An app built by vite](#an-app-built-by-vite) says.
+
+<a id="pieces"></a>A control used the same way twice becomes a component here, with its line in the table above.
+
+Two pairs do overlapping work and are separate pieces, as each does much the other does not: `TreeView` (a file tree: folds, search, rename, drag) and `DeskSideTree` (places always open, with counts and drops); `DataTable` (Material UI's table, widths kept by the host's `uiState`) and `DeskTable` (the folder view, rows dragged).
+
+## Entry points
+
+| import | what | takes with it |
+| --- | --- | --- |
+| `@wwf971/react-comp-misc/mui` (`index.jsx`) | the pieces every view is made of: `Page`, `Section`, `StickyHead`, `FormDialog`, `DetailDialog`, `DataTable`, `RowActions`, `ActionButton`, `ActionMenu`, `StatusChip`, `ResourceIcon`, `ResourceLink`, `SearchField`, `SelectField`, `KeyValue`, `Empty`, … | Material UI, mobx-react-lite |
+| `@wwf971/react-comp-misc/mui/<File>.jsx` | a component of its own: `TreeView`, `IconTree`, `ItemGallery`, `PageModeSwitch`, `StepDialog`, `PanelSplit`, `ReorderTable`, `NumberField`, `NameTag`, `NameTickList`, `TagList`, `LogList`, `LogicEditor`, `LogicDiagram`, `BlockMap`, `DocumentSheet`, `FactTile`, `CardColumns`, `FormFields`, `SidewaysScroll`, `SteadyText`, `CodeEditor`, `OrderSwitch`; and their pure modules (`rank.js`, `list-order.js`, `tree-data.js`, `icon-tree-data.js`, `logic-expr.js`, `name-match.js`, `number-value.js`, `block-map-data.js`, `time-text.js`) | only what that file imports: `CodeEditor.jsx` alone takes codemirror |
+| `@wwf971/react-comp-misc/mui/desk` | [the desk](#the-desk) | its stylesheet, the folder view of the mobx part |
+| `@wwf971/react-comp-misc/mui/theme.js` | [the theme](#the-theme) | |
+| `@wwf971/react-comp-misc/mui/host.js` | [the host](#the-host): `hostSet` | |
+| `@wwf971/react-comp-misc/mui/material.js` | Material UI as the kit has it | [Material UI from the kit](#material-ui-from-the-kit) |
+| `@wwf971/react-comp-misc/mui/i18n-ja.js` | `JA_COMPONENTS`: the Japanese of the words the components draw themselves, keyed by the English text; an app joins it to its own dictionary | |
+| `mui/vite.cjs` (by its path) | `kitAliasList`, `kitDedupeList` for a vite config | [An app built by vite](#an-app-built-by-vite) |
+
+## The host
+
+The components draw words, follow a store, remember widths, name kinds of things by icons and draw a few things only the app can (a card diagram, a folder chosen in its window). They take all of that from the app they are in, given once before anything is drawn (`host.js`); a library imports nothing of the app it is in:
+
+```js
+import { hostSet } from '@wwf971/react-comp-misc/mui/host.js';
+hostSet({ t, store, resource: { KIND, statusToneOf, pathIsRenamable }, uiState, iconByName, DiagramStill, folderPick, EditValueInline });
+```
+
+| key | what | who reads it | default |
+| --- | --- | --- | --- |
+| `t(text, values)` | every word a component draws, in the app's language | every component | the English text, `{name}` filled from `values` |
+| `store` | `busy[key]`, `go(path)`, `graph.get(path)` (`{ kind, label, status }`), `dialogOpen(kind, param)` (`RenameButton`: `'rename'`, `{ path, name }`), `noticeSet(tone, text)` | `ActionButton`, `ResourceLink`, `RenameButton`, `LogList` | nothing busy, nothing followed |
+| `resource` | `KIND[kind]` (`{ icon, tone }`), `statusToneOf(status)`, `pathIsRenamable(path)`; optional `statusColorOf(status)` (the color of a state of the app's own in a `StatusChip`) | `ResourceIcon`, `Page`, `StatusChip` | no kind; a plain mark; the colors of the states of a run |
+| `uiState` | `get(key)`, `set(key, value)`, `defaultOf(key)`: what is remembered of how the app was left | `DataTable` (its column widths) | kept in memory |
+| `iconByName` | the icon of each word a kind names | `ResourceIcon` | none: a dot |
+| `DiagramStill` | a card diagram drawn without a canvas | `IconTree`, `LogicDiagram` | none: only their folds and slots, or nothing |
+| `folderPick()` | async: a folder chosen by the person, or `null` | `FolderField` (its *Choose…*) | none: no button |
+| `EditValueInline` | the field a name is typed in where it stands | `DeskNameField` | none: the name shown, not typed |
+
+An app gives them in one module imported first by its entry (`src/kit-host.js`, before anything is drawn); a react-doc page gives what its parts need where it draws them (`hostSet({ EditValueInline })` with react-doc's own). **A component reads the host while it draws**, so what is observable there (`store.busy`, the language `t` reads) is followed by an observer drawing it.
+
+## The theme
+
+`theme.js`: the look of react-doc in Material UI, the neutral colors of fumadocs, the Geist font, dense controls of one height (`CONTROL_HEIGHT`, 32), thin outlines, no elevation.
+
+- `theme`: light and dark as the system has them (`prefers-color-scheme`): an app in its own window.
+- `themeOfMode(mode)`: the theme of `'light'` or `'dark'`, made once; `pageModeGet()` and `usePageMode()` say and follow the mode of a react-doc page (the class `dark` its switch sets on the root element). The desk is drawn so.
+
+Both carry CSS variables (`var(--mui-palette-…)`), which the components use in their styles. A field fills its place (`fullWidth`); one standing in a row of controls says `fullWidth={false}`.
+
+## The desk
+
+The frame of an app in the whole window, drawn as a desk: a bar, places at the left, the place shown at the right, a table or icons of what a place holds, names typed where they stand. Most of an app that keeps things in places is how any such keeping can be shown, and the desk is that part.
+
+```text
+┌ DeskBar ─────────────────────────────────────────────────────────────────────┐
+│ [switcher] │ DeskBarTitle  [SearchField]  [the caller's]  DeskBarSpace  [DeskLanguage] [DeskDocPageButton] │
+├ DeskSide ─────┬ the place shown (children of DeskShell) ─────────────────────┤
+│ DeskSideTree  │ DeskPath                          Everything › A › B         │
+│  DeskSideTitle│ the caller's title, buttons, PageModeSwitch isIconOnly [≣|▦] │
+│  DeskSideRow  │ DeskTable (FolderView)  or  DeskIconGrid                     │
+│               │ DeskNameField: a name typed where it stands                  │
+└───────────────┴──────────────────────────────────────────────────────────────┘
+  DeskShell: themeOfMode of the page's mode, the frame, what floats over it (after)
+```
+
+**The desk knows nothing of what it holds and no language.** The caller gives its places, its words (already translated), its icons and its actions; a part answers with events (`onGo(path)`, `onRowClick(id)`, `onCommit(name)`).
+
+| part | what it draws | file |
+| --- | --- | --- |
+| <a id="the-frame"></a>`DeskShell` | the frame: the theme of the page's mode (`usePageMode`), its scoped baseline, the bar, the side, the place shown scrolling by itself, and `after` (dialogs, a message) over them; `device: mobile` puts the side above | `desk/DeskShell.jsx` |
+| <a id="the-bar"></a>`DeskBar`, `DeskBarDivider`, `DeskBarTitle`, `DeskBarSpace`, `DeskLanguage`, `DeskDocPageButton` | the bar: what the app is and how much it holds, the language (a button naming it, the languages under it), the way to the pages of the doc page (its icon alone in a narrow window). Its field finding by words is `SearchField` (`className="desk-kit-find"`, `fullWidth={false}`), which gives way first in a narrow window | `desk/DeskBar.jsx` |
+| <a id="the-side"></a>`DeskSide`, `DeskSideTitle`, `DeskSideTree`, `DeskSideRow`, `DeskSideNote` | the places at the left: rows of an icon, a name (grey while not given), a word under it, a count, indented by depth; a node's `childList` under it | `desk/DeskSide.jsx` |
+| <a id="a-place"></a>`DeskPath`, `DeskGitChip` | over a place: the way down to it (every step a click away, and a place to drop on), whether git keeps it; list or icons is `PageModeSwitch` with `isIconOnly` and `viewModeListOf` | `desk/DeskPlace.jsx` |
+| <a id="the-table"></a>`DeskTable` | what a place holds as rows: the folder view of the mobx part wired as react-doc asks a table of items to be (rows of one height, one height for the rows it has, columns resized, a click entering, a right click asking the caller's menu, rows dragged to another place in the list (`isReorderAllowed`: the person's own order) or onto a row taking them (`isDragAllowed` alone: a list sorted by a column)) | `desk/DeskTable.jsx` |
+| <a id="the-icons"></a>`DeskIconGrid` | what a place holds as tiles, as a file manager's icon view: a large icon on a ground of its tone, its name on two lines, a short line under it; a click enters, a right click asks the menu, a tile is dragged onto a tile or any place taking it, or between two tiles (`isReorderAllowed`, `onReorder`) | `desk/DeskIconGrid.jsx` |
+| <a id="names-typed-in-place"></a>`DeskNameField`, `deskNameEventStop`, `useDeskNameFocus`, `deskTitleMenuOpen` | a name typed where it stands (the host's `EditValueInline`): Enter or leaving keeps it, Escape puts it back, a click in it is no click on its row; given the focus with its whole name chosen when it was just asked for; a right click on a title opens its menu unless the name is typed | `desk/DeskName.jsx` |
+| <a id="dragging"></a>`deskDropPropsGet` | the props making an element a place things are dropped on: lit while it would take the drop (`data-drop-over`), answering the browser's drag and drop | `desk/desk-drop.js` |
+| the classes `desk-kit-*` | the layout, the bar, the side, a grid of cards (`desk-kit-card-grid`), the table and the icons in the look of a desk, a folder's color (`desk-kit-folder-icon`), a name not given (`desk-kit-name-default`), a name typed (`desk-kit-name-edit`, `desk-kit-title-name`), a drop (`desk-kit-drop`), a menu (`desk-kit-menu`). Drawn in a react-doc page, they read its tokens (`--color-fd-*`) | `desk/desk.css` |
+
+**The parts read no state of the caller while they draw.** A part is a plain component: it is drawn by the caller's observer, but what it reads while it draws is not seen by that observer. So what depends on the caller's state is worked out by the caller in its own render and handed in as data: what a place takes while something is dragged (`dropProps` of a node, a step, a tile, each `deskDropPropsGet(…)`), a name drawn while it is typed (`nameNode` of a tile). A function the part would call while drawing (`dropPropsGet(node)`) reads the state where no observer looks, and the place never lights when a drag starts. What a part calls on an event (`onGo`, `rowDropIntoCheck` while a row is dragged) may read anything.
+
+## Ranks and order
+
+<a id="ranks"></a>**The order a person gives a list is kept as ranks** (`rank.js`, pure): a rank per thing, a text of 0-9 a-z never ending in 0, compared as texts are, in the manner of LexoRank. Between two ranks there is always another, so a thing moved gets a rank between its new neighbours and nothing else is renumbered. The format is react-doc's (`@wwf971/react-doc/rank`) and the Python `rank.py` of the apps' backends: a rank written by one is read by the others.
+
+**A thing is ranked the first time its order has to be kept.** A list nobody has ordered has no ranks; the unranked come after the ranked, in the caller's own order (`rankSort`). `rankMove({ idList, rankOf, movedIdList, index })` answers the ranks to write: the moved get ranks between their new neighbours, the unranked they pass get ranks too (ordered for the first time), the rest is left alone; only two neighbours of the same rank make it rank the whole list anew. `rankListBetween` spreads several ranks evenly between two.
+
+<a id="order"></a>**Which order a list is shown in is the reader's** (`list-order.js`, `OrderSwitch`): the mode `ORDER_RANK` (the person's own: dragging puts things in order) or a mode sorting by a value of each thing (a column), either way up; the caller offers its modes (`[{ id, label, tip?, valueOf? }]`, its words), keeps the one chosen (a viewer's preference: the browser's storage) and sorts by it (`orderApply`). While a list is sorted by a column its rows are not put between others (the ranks are not the order shown): `DeskTable` takes `isDragAllowed` alone then, so a row is still dropped onto a folder.
+
+Which lists take the person's order: a list of things a person makes and names whose order means nothing of its own. A list whose order is its meaning keeps it (the actions of a check, run in their order; layers of config, by precedence; the first connection of a database, its default; what is computed; runs, versions, logs, by when).
+
+<a id="order-todo"></a>**TODO: the orders of the apps' lists.** The desk's lists (`DeskTable`, `DeskIconGrid`) offer the orders through `OrderSwitch`; the lists of the apps (`ReorderTable`, `ItemGallery`, `DataTable` of things kept by rank) are only dragged for now. Later they offer the same modes: kept by rank, shown sorted by a column whose order ignores the ranks (and drags nothing between rows while it does), the choice the reader's, remembered as the widths of a table are (`uiState`).
+
+## Material UI from the kit
+
+**One copy of Material UI draws a page**, or its theme reaches only the controls of the copy it was made with. Where the kit's files find `@mui/material` depends on who builds them:
+
+- **An app with Material UI of its own** (an Electron app) dedupes it ([An app built by vite](#an-app-built-by-vite)): the kit's files take the app's copy.
+- **A react-doc page** (a doc page, a package of it) installs no Material UI: the kit's files take react-comp-misc's own (its `devDependencies`, installed beside it), and the page draws its own controls with the same copy, from `material.js` (Material UI re-exported), never from `@mui/material` itself, which would be a second copy or none:
+
+```js
+import { DeskShell, DeskBar, DeskTable } from '@wwf971/react-comp-misc/mui/desk';
+import { Button, Typography } from '@wwf971/react-comp-misc/mui/material.js';
+```
+
+Its icons, where a page draws its own, are its own (lucide in react-doc); the kit's parts draw theirs with `@mui/icons-material`.
+
+## An app built by vite
+
+An app builds the kit from a checkout of react-comp-misc (the copy react-doc uses), not from its own `node_modules`. Its vite config takes two lists from `mui/vite.cjs`:
+
+```js
+const { kitAliasList, kitDedupeList } = requireHere(path.join(reactCompMisc, 'mui', 'vite.cjs'));
+resolve: { alias: [...kitAliasList(reactCompMisc), …], dedupe: [...kitDedupeList(reactCompMisc), …] }
+```
+
+- `kitAliasList`: `@wwf971/react-comp-misc` (the mobx part's index, what a module of react-doc imports), `/mobx`, `/mui`, `/mui/desk`, and any file under `mui/` or `mobx/`, each its own module.
+- `kitDedupeList`: the libraries the kit draws with (its `peerDependencies`, and mobx): one copy of each, the app's.
+
+The libraries are the app's: Material UI, emotion, mobx-react-lite; codemirror (and its languages) only where `CodeEditor.jsx` is used.

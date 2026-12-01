@@ -1,0 +1,90 @@
+/*
+ * Visual style comes from the shadcn/ui Tabs port (mobx/third_party/shadcn/tabs.css):
+ * the track is a .shadcn-tabs-list and each segment a .shadcn-tabs-trigger.
+ * This file only adapts that style to a segmented control:
+ * - a sliding highlight pill carries the active background/shadow, so the
+ *   active trigger's own background/shadow is turned off here;
+ * - width modes (auto/equal) and the whole-control disabled fade.
+ */
+
+@import '../../third_party/shadcn/tabs.css';
+@import '../../third_party/shadcn/theme-scaled.css';
+
+.segmented-control-track {
+  position: relative;
+}
+
+.segmented-control-track.is-disabled {
+  opacity: 0.5;
+}
+
+.segmented-control-segment {
+  cursor: pointer;
+  z-index: 1;
+}
+
+/* The track fade above handles the disabled look; undo the per-trigger fade
+   from .shadcn-tabs-trigger:disabled so segments are not faded twice, and
+   restore cursor feedback (shadcn uses pointer-events: none instead). */
+.segmented-control-segment:disabled {
+  pointer-events: auto;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.segmented-control-segment.width-mode-auto {
+  flex: 0 0 auto;
+}
+
+/* width-mode-equal keeps flex: 1 1 0% from .shadcn-tabs-trigger */
+
+/* The sliding pill carries the shadcn active-trigger background and shadow
+   (see .shadcn-tabs-trigger[data-state="active"] in tabs.css), so the trigger
+   itself stays transparent. */
+.segmented-control-segment[data-state="active"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Custom colorHighlight keeps the pre-shadcn behavior: colored pill, white text. */
+.segmented-control-track.has-color-highlight .segmented-control-segment[data-state="active"] {
+  color: #ffffff;
+}
+
+.segmented-control-highlight {
+  position: absolute;
+  top: 3px; /* matches .shadcn-tabs-list padding */
+  bottom: 3px;
+  border-radius: calc(var(--shadcn-radius) - 2px); /* same as trigger rounded-md */
+  background-color: var(--segment-control-color-highlight, var(--shadcn-background));
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); /* shadow-sm */
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+}
+
+.segmented-control-highlight.is-visible {
+  opacity: 1;
+}
+
+.segmented-control-highlight.width-mode-auto {
+  left: var(--segment-control-highlight-left, 3px);
+  width: var(--segment-control-highlight-width, 0px);
+  transition:
+    left var(--segment-control-duration-transition-ms, 250ms) ease,
+    width var(--segment-control-duration-transition-ms, 250ms) ease,
+    opacity calc(var(--segment-control-duration-transition-ms, 250ms) * 0.8) ease;
+}
+
+.segmented-control-highlight.width-mode-equal {
+  left: 3px;
+  width: calc((100% - 6px) / var(--segment-control-segment-count, 1));
+  transform: translateX(calc(var(--segment-control-highlight-index, 0) * 100%));
+  transition:
+    transform var(--segment-control-duration-transition-ms, 250ms) ease,
+    opacity calc(var(--segment-control-duration-transition-ms, 250ms) * 0.8) ease;
+}
+
+.segmented-control-track.is-initial-transition-disabled .segmented-control-highlight {
+  transition: none;
+}

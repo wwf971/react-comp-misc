@@ -1,0 +1,448 @@
+/* A desk (../README.md#the-desk): a bar, the places at the left, the place shown at the right. Material UI
+   draws the controls (../theme.js: themeOfMode); these rules lay the panes out and give the shared table (FolderView
+   of react-comp-misc) and the icons the look of a desk. */
+.desk-kit {
+	/* the blue of what is being placed: the line and the frame of a drop, as FolderView draws its own */
+	--desk-kit-accent: #2b7fff;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+
+/* ---------- the bar ---------- */
+.desk-kit-bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	height: 48px;
+	padding: 0 14px;
+	background: var(--color-fd-card, var(--color-fd-background));
+	border-bottom: 1px solid var(--color-fd-border);
+}
+
+/* in a narrow window the field gives way first: every other control of the bar keeps its size and its
+   one line, and the way to the pages keeps only its icon (its name stays its tooltip and label) */
+.desk-kit-bar > * {
+	flex-shrink: 0;
+}
+
+.desk-kit-bar > .desk-kit-find {
+	flex: 0 1 300px;
+	min-width: 120px;
+}
+
+.desk-kit-space {
+	flex: 1 1 auto;
+}
+
+.desk-kit-bar > .desk-kit-space {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.desk-kit-bar .MuiButton-root,
+.desk-kit-bar .MuiToggleButton-root {
+	white-space: nowrap;
+}
+
+@media (max-width: 1080px) {
+	.desk-kit-doc-page-label {
+		display: none;
+	}
+
+	.desk-kit-doc-page.MuiButton-root {
+		min-width: 32px;
+	}
+
+	.desk-kit-doc-page .MuiButton-startIcon {
+		margin: 0;
+	}
+}
+
+/* the language, at the right of the bar: the button naming it (one height with the other controls),
+   the languages under it */
+.desk-kit-language.MuiButtonBase-root {
+	flex: none;
+	gap: 6px;
+	height: 32px;
+	padding: 0 6px 0 9px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--color-fd-muted-foreground);
+	border: 1px solid var(--color-fd-border);
+	border-radius: 4px;
+}
+
+.desk-kit-language.MuiButtonBase-root:hover,
+.desk-kit-language.MuiButtonBase-root[aria-expanded='true'] {
+	color: var(--color-fd-foreground);
+	background: var(--color-fd-accent, rgba(0, 0, 0, 0.04));
+}
+
+.desk-kit-language-chevron {
+	transition: transform 0.15s;
+}
+
+.desk-kit-language-chevron[data-open] {
+	transform: rotate(180deg);
+}
+
+.desk-kit-language-list.MuiPaper-root {
+	min-width: 160px;
+	margin-top: 6px;
+	padding: 4px;
+	border: 1px solid var(--color-fd-border);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.desk-kit-language-option.MuiButtonBase-root {
+	display: flex;
+	justify-content: flex-start;
+	gap: 8px;
+	width: 100%;
+	padding: 6px 8px;
+	font-size: 13px;
+	border-radius: 4px;
+}
+
+.desk-kit-language-option.MuiButtonBase-root:hover {
+	background: var(--color-fd-accent, rgba(0, 0, 0, 0.04));
+}
+
+.desk-kit-language-option[aria-selected='true'] {
+	font-weight: 600;
+}
+
+.desk-kit-language-check {
+	display: inline-flex;
+	width: 16px;
+}
+
+/* ---------- the body: the places at the left, the place shown ---------- */
+.desk-kit-body {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+/* the places: a column of its own, scrolling by itself */
+.desk-kit-side {
+	flex: none;
+	width: 248px;
+	padding: 10px 8px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: var(--color-fd-card, var(--color-fd-background));
+	border-right: 1px solid var(--color-fd-border);
+}
+
+.desk-kit-side-title {
+	display: block;
+	padding: 14px 10px 4px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.desk-kit-count {
+	flex: none;
+	min-width: 1.4em;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-fd-muted-foreground);
+	text-align: right;
+}
+
+.desk-kit-main {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 16px 24px 32px;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+/* ---------- a place ---------- */
+.desk-kit-path {
+	margin-bottom: 14px;
+}
+
+.desk-kit-card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 12px;
+}
+
+.desk-kit-card-list {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.desk-kit-view-switch .MuiToggleButton-root {
+	padding: 0 9px;
+}
+
+/* ---------- the table: FolderView in the look of a desk ---------- */
+.desk-kit-table {
+	position: relative;
+	overflow: hidden;
+	background: var(--color-fd-card, var(--color-fd-background));
+	border: 1px solid var(--color-fd-border);
+	border-radius: 6px;
+}
+
+.desk-kit-table .folder-view-container {
+	border: 0;
+	border-radius: 0;
+}
+
+.desk-kit-table .folder-view-switcher-content.has-body-height {
+	overscroll-behavior-y: contain;
+}
+
+/* a click on a row enters its thing; every row one height, which the height of the table counts by */
+.desk-kit-table .folder-header {
+	box-sizing: border-box;
+	height: var(--desk-kit-row-height, 36px);
+	font-size: 12.5px;
+	font-weight: 500;
+	color: var(--color-fd-muted-foreground);
+	background: color-mix(in srgb, var(--color-fd-muted) 55%, var(--color-fd-background));
+	border-bottom: 1px solid var(--color-fd-border);
+}
+
+.desk-kit-table .folder-header-cell,
+.desk-kit-table .folder-body-cell {
+	padding: 6px 12px;
+	border-right: 0;
+}
+
+.desk-kit-table .folder-body {
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.desk-kit-table .folder-body .folder-body-row {
+	box-sizing: border-box;
+	height: var(--desk-kit-row-height, 36px);
+	border-right: 0;
+	border-bottom: 1px solid color-mix(in srgb, var(--color-fd-border) 70%, transparent);
+	cursor: pointer;
+}
+
+.desk-kit-table .folder-body.selection-none .folder-body-row:hover {
+	background: color-mix(in srgb, var(--color-fd-muted, #8881) 60%, transparent);
+}
+
+.desk-kit-table .folder-body-row.reorderable {
+	cursor: grab;
+}
+
+.desk-kit-cell-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 500;
+}
+
+.desk-kit-cell-muted {
+	color: var(--color-fd-muted-foreground);
+}
+
+/* ---------- the icons: tiles of a file manager's icon view ---------- */
+.desk-kit-icon-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+	gap: 6px;
+	padding: 4px;
+}
+
+.desk-kit-icon-cell {
+	position: relative;
+	display: flex;
+	border-radius: 8px;
+}
+
+/* where a tile dragged in the person's own order goes: a line in the gap before or after a tile */
+.desk-kit-icon-cell[data-insert]::before {
+	content: '';
+	position: absolute;
+	top: 6px;
+	bottom: 6px;
+	width: 2px;
+	border-radius: 1px;
+	background: var(--desk-kit-accent);
+	pointer-events: none;
+}
+
+.desk-kit-icon-cell[data-insert='before']::before { left: -4px; }
+.desk-kit-icon-cell[data-insert='after']::before { right: -4px; }
+
+.desk-kit-icon-tile.MuiButtonBase-root {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 12px 6px 10px;
+	border-radius: 8px;
+	text-align: center;
+}
+
+.desk-kit-icon-tile.MuiButtonBase-root:hover,
+.desk-kit-icon-tile.MuiButtonBase-root.Mui-focusVisible {
+	background: color-mix(in srgb, var(--color-fd-muted, #8881) 70%, transparent);
+}
+
+/* the picture: the icon on a quiet ground of its tone, one size for every tile */
+.desk-kit-icon-picture {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 60px;
+	height: 60px;
+	color: var(--desk-kit-tone, var(--color-fd-muted-foreground));
+	background: color-mix(in srgb, var(--desk-kit-tone, var(--color-fd-muted-foreground)) 12%, transparent);
+	border-radius: 14px;
+}
+
+.desk-kit-icon-picture[data-tone='blue'] { --desk-kit-tone: #2563eb; }
+.desk-kit-icon-picture[data-tone='teal'] { --desk-kit-tone: #0d9488; }
+.desk-kit-icon-picture[data-tone='green'] { --desk-kit-tone: #16a34a; }
+.desk-kit-icon-picture[data-tone='amber'] { --desk-kit-tone: #d97706; }
+.desk-kit-icon-picture[data-tone='red'] { --desk-kit-tone: #dc2626; }
+.desk-kit-icon-picture[data-tone='violet'] { --desk-kit-tone: #7c3aed; }
+.desk-kit-icon-picture[data-tone='slate'] { --desk-kit-tone: #475569; }
+
+/* a folder's tile: the folder itself, no ground under it */
+.desk-kit-icon-picture[data-tone='folder'] {
+	background: none;
+}
+
+.desk-kit-icon-name {
+	display: -webkit-box;
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 12.5px;
+	font-weight: 500;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.desk-kit-icon-detail {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 11px;
+	color: var(--color-fd-muted-foreground);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* ---------- folders, names ---------- */
+
+/* a folder: the color of a manila folder, in the light and the dark */
+.desk-kit-folder-icon {
+	flex: none;
+	color: #c08a2e;
+	fill: color-mix(in srgb, #e2b25a 35%, transparent);
+}
+
+/* a name not given: the grey default */
+.desk-kit-name-default {
+	color: var(--color-fd-muted-foreground);
+	font-style: italic;
+}
+
+/* a name typed in place: the row keeps its height, a quiet frame says where the words go */
+.desk-kit-name-edit {
+	display: inline-flex;
+	min-width: 10em;
+}
+
+/* its frame drawn inside its box (a cell of a table clips what stands outside it), and its words
+   selectable though the row around it is not (user-select: none there): a click places the caret */
+.desk-kit-name-edit [contenteditable] {
+	min-width: 100%;
+	padding: 1px 6px;
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--desk-kit-accent) 70%, transparent);
+	outline: none;
+	background: var(--color-fd-background);
+	text-decoration: none;
+	cursor: text;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+/* the title of a place: its name, typed where it stands (a click). It reads as a title; a ground under
+   it while the pointer is on it, the frame of a name typed while it is */
+.desk-kit-title-name {
+	display: inline-flex;
+	min-width: 0;
+}
+
+.desk-kit-title-name [contenteditable] {
+	min-width: 3em;
+	margin-inline: -5px;
+	padding: 0 5px;
+	border-radius: 5px;
+	text-decoration: none;
+	cursor: text;
+	transition: background-color 120ms;
+}
+
+.desk-kit-title-name [contenteditable]:hover {
+	background: color-mix(in srgb, var(--color-fd-foreground) 6%, transparent);
+}
+
+.desk-kit-title-name [contenteditable]:focus {
+	outline: 2px solid color-mix(in srgb, var(--desk-kit-accent) 70%, transparent);
+	outline-offset: 0;
+	background: var(--color-fd-background);
+}
+
+/* a name still not given: its grey default, as everywhere else */
+.desk-kit-title-name [contenteditable]:empty::before {
+	font-style: italic;
+}
+
+/* ---------- dragging ---------- */
+
+/* a place at the left, a step of the path, a folder row or tile, taking what is dragged */
+.desk-kit-drop[data-drop-over] {
+	outline: 2px solid var(--desk-kit-accent);
+	outline-offset: -2px;
+	background: color-mix(in srgb, var(--desk-kit-accent) 12%, transparent);
+	border-radius: 4px;
+}
+
+/* a step of the path: room around its words for the frame, its place unmoved */
+.desk-kit-path .desk-kit-drop {
+	padding: 1px 5px;
+	margin: -1px -5px;
+}
+
+.desk-kit-menu {
+	min-width: 180px;
+}
+
+/* ---------- a narrow window: the places above the place shown ---------- */
+.desk-kit[data-device='mobile'] .desk-kit-body {
+	flex-direction: column;
+}
+
+.desk-kit[data-device='mobile'] .desk-kit-side {
+	width: auto;
+	max-height: 34vh;
+	border-right: 0;
+	border-bottom: 1px solid var(--color-fd-border);
+}
+
+.desk-kit[data-device='mobile'] .desk-kit-find {
+	display: none;
+}

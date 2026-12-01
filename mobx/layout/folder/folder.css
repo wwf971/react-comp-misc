@@ -1,0 +1,596 @@
+.folder-header-root {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
+}
+
+.folder-header {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  background: #f5f5f5;
+  border-bottom: 1px solid #d0d0d0;
+  font-size: 13px;
+  font-weight: 500;
+  user-select: none;
+  position: relative;
+}
+
+.folder-header-page-utils {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 22px;
+  padding: 1px 2px;
+  border-bottom: 1px solid #dcdcdc;
+  background: #fafafa;
+}
+
+.folder-header-page-util-btn {
+  min-height: 18px;
+  padding: 0 4px;
+  border: 1px solid #d0d0d0;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #333333;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.folder-header-page-util-btn:disabled {
+  color: #aaaaaa;
+  cursor: default;
+}
+
+.folder-header-page-util-sep {
+  width: 1px;
+  height: 12px;
+  background: #dddddd;
+  margin: 0 1px;
+}
+
+.folder-header-cell {
+  position: relative;
+  padding: 6px 8px;
+  /* no overflow: hidden here: the resize handle extends beyond the cell right
+     edge to cover both sides of the column border; text clipping is done by
+     .folder-header-content */
+  flex-shrink: 0;
+  border-right: 1px solid #e0e0e0;
+  box-sizing: border-box;
+}
+
+.folder-header-cell.reorderable {
+  cursor: move;
+}
+
+.folder-header-cell.dragging {
+  opacity: 0.3;
+}
+
+.folder-header-content {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-header-resize-handle {
+  position: absolute;
+  top: 0;
+  /* width and right offset are set inline from config.colResizeTolerance */
+  height: 100%;
+  cursor: col-resize;
+  z-index: 10;
+}
+
+.folder-header-resize-handle:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.folder-header-resize-handle:active {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.folder-header-separator-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #2196f3;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.folder-view-container {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #d0d0d0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.folder-header-wrapper {
+  overflow: visible;
+}
+
+.folder-header-wrapper::-webkit-scrollbar {
+  display: none;
+}
+
+.folder-header-wrapper {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.folder-body-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+.folder-body {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
+  font-size: 13px;
+  position: relative;
+}
+
+.folder-body-row {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  border-bottom: 1px solid #e8e8e8;
+  border-right: 1px solid #f0f0f0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.folder-body-row.reorderable {
+  cursor: move;
+}
+
+.folder-body-row.dragging {
+  opacity: 0.3;
+}
+
+.folder-body-row:hover {
+  background: #f9f9f9;
+}
+
+.folder-body-row.selected {
+  background: #e3f2fd;
+}
+
+.folder-body-row.selected:hover {
+  background: #d1e9fc;
+}
+
+/* Multiple selection mode - visual hints */
+.folder-body.selection-multiple .folder-body-row {
+  position: relative;
+}
+
+.folder-body.selection-multiple .folder-body-row:hover::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: #2196F3;
+  opacity: 0.5;
+}
+
+.folder-body.selection-multiple .folder-body-row.selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: #2196F3;
+  opacity: 1;
+}
+
+/* No selection mode */
+.folder-body.selection-none .folder-body-row {
+  cursor: default;
+}
+
+.folder-body.selection-none .folder-body-row.reorderable {
+  cursor: move;
+}
+
+.folder-body.selection-none .folder-body-row:hover {
+  background: #f9f9f9;
+}
+
+.folder-body-cell {
+  position: relative;
+  padding: 4px 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-right: 1px solid #f0f0f0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.folder-body-cell-content {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-body-cell-content-custom {
+  width: 100%;
+  min-width: 0;
+}
+
+/* the row the rows dragged would go into (config.rowDropIntoCheck) */
+.folder-body-row.drop-into {
+  background: rgba(33, 150, 243, 0.1);
+  box-shadow: inset 0 0 0 2px #2196f3;
+}
+
+.folder-body-separator-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: #2196f3;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.folder-col-resize-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #2196f3;
+  z-index: 101;
+  pointer-events: none;
+}
+
+.folder-body.locked {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.folder-statusbar {
+  height: 24px;
+  border-top: 1px solid #d0d0d0;
+  background: #f8f8f8;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 12px;
+  color: #666;
+  flex-shrink: 0;
+}
+
+.folder-statusbar.has-error {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.folder-statusbar-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.folder-statusbar-content.error {
+  color: #c62828;
+  font-weight: 500;
+}
+
+.folder-statusbar-content.loading {
+  color: #666;
+}
+
+.folder-view-switcher {
+  display: flex;
+  flex-direction: column;
+}
+
+.folder-view-switcher-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.folder-view-switcher-scroll.has-body-height {
+  overflow: hidden;
+}
+
+.folder-view-switcher-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-bottom: 1px solid #e0e0e0;
+  background: #f8f8f8;
+  flex-shrink: 0;
+}
+
+.folder-view-switcher-btn {
+  padding: 2px 8px;
+  font-size: 12px;
+  border: 1px solid #d0d0d0;
+  border-radius: 2px;
+  background: #fff;
+  cursor: pointer;
+  color: #444;
+  line-height: 18px;
+  font-family: inherit;
+}
+
+.folder-view-switcher-btn:hover:not(.active) {
+  background: #f0f0f0;
+}
+
+.folder-view-switcher-btn.active {
+  background: #e3f2fd;
+  border-color: #90caf9;
+  color: #1565c0;
+}
+
+.folder-view-switcher-content {
+  width: max-content;
+  min-width: 100%;
+  overflow-x: hidden;
+}
+
+.folder-view-switcher-content.has-body-height {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: auto;
+  width: 100%;
+  min-width: 0;
+  scrollbar-gutter: stable;
+}
+
+.folder-view-switcher-content.has-body-height .folder-body {
+  flex: 1;
+}
+
+.folder-view-switcher-content.has-body-height .folder-header-root,
+.folder-view-switcher-content.has-body-height .folder-header,
+.folder-view-switcher-content.has-body-height .folder-body,
+.folder-view-switcher-content.has-body-height .folder-body-row,
+.folder-view-switcher-content.has-body-height .folder-icon-view {
+  width: max-content;
+  min-width: 100%;
+  min-width: -moz-available;
+  min-width: -webkit-fill-available;
+}
+
+.folder-view-switcher-content.has-body-height .folder-header-wrapper {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.folder-icon-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 8px 6px;
+  font-size: 12px;
+  position: relative;
+  align-content: flex-start;
+  min-height: 60px;
+}
+
+.folder-icon-view.locked {
+  pointer-events: none;
+}
+
+.folder-icon-view-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(210, 210, 210, 0.45);
+  z-index: 5;
+  pointer-events: all;
+}
+
+.folder-icon-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 88px;
+  padding: 6px 4px 4px;
+  border-radius: 2px;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+}
+
+.folder-icon-tile.reorderable {
+  cursor: move;
+}
+
+.folder-icon-tile.dragging {
+  opacity: 0.3;
+}
+
+.folder-icon-tile.insert-before {
+  box-shadow: inset 3px 0 0 0 #2196F3;
+}
+
+.folder-icon-tile.insert-after {
+  box-shadow: inset -3px 0 0 0 #2196F3;
+}
+
+.folder-icon-tile:hover {
+  background: #f0f0f0;
+  border-color: #e0e0e0;
+}
+
+.folder-icon-tile.selected {
+  background: #e3f2fd;
+  border-color: #90caf9;
+}
+
+.folder-icon-tile.selected:hover {
+  background: #d1e9fc;
+}
+
+.folder-icon-tile-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.folder-icon-tile-label {
+  text-align: center;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  max-width: 100%;
+  line-height: 1.4;
+  color: #222;
+}
+
+.folder-explorer-under-path-line {
+  height: 24px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #d0d0d0;
+  background: #f8f8f8;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.folder-explorer-under-path-line-default {
+  color: #666;
+}
+
+.folder-explorer-under-path-line-success {
+  color: #2e7d32;
+}
+
+.folder-explorer-under-path-line-failure {
+  color: #c62828;
+}
+
+.folder-cell-dropdown-root {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  min-height: 22px;
+  padding-left: 6px;
+}
+
+.folder-cell-dropdown-root.is-busy {
+  background: #f1f3f6;
+}
+
+.folder-cell-dropdown-trigger {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  min-width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-left: 1px solid #cbd4e1;
+  border-radius: 0;
+  background: #ffffff;
+  color: #365173;
+  cursor: pointer;
+}
+
+.folder-cell-dropdown-trigger:hover {
+  background: #f1f6fc;
+}
+
+.folder-cell-dropdown-trigger:disabled {
+  color: #a3abba;
+  border-left-color: #d7dfe8;
+  background: #f5f7fa;
+  cursor: not-allowed;
+}
+
+.folder-cell-dropdown-spinner {
+  position: absolute;
+  right: 22px;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-cell-dropdown-value {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  padding-right: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-cell-dropdown-root.is-busy .folder-cell-dropdown-value {
+  color: #6a7482;
+  padding-right: 36px;
+}
+
+.folder-cell-dropdown-menu {
+  position: fixed;
+  padding: 4px 0;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 1200;
+}
+
+.folder-cell-dropdown-item {
+  width: 100%;
+  min-height: 22px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 0;
+  background: #ffffff;
+  color: #222;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-cell-dropdown-item:hover {
+  background: #e3f2fd;
+}
+
+.folder-cell-dropdown-item.is-selected {
+  background: #e3f2fd;
+}

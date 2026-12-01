@@ -26,6 +26,6 @@ import Menu from '@wwf971/react-comp-misc/Menu'
 
 ## TypeScript support
 
-- Implement components in JavaScript; declare public types in `src/index.d.ts` only
+- Implement components in JavaScript; declare public types in `mobx/index.d.ts` only
 - TypeScript importers use the root import `@wwf971/react-comp-misc` and rely on package `"types"` — no local `react-comp-misc.d.ts` needed for that path
-- When adding a root export in `src/index.js`, add matching declarations in `src/index.d.ts`
+- When adding a root export in `mobx/index.js`, add matching declarations in `mobx/index.d.ts`

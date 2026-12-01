@@ -24,6 +24,6 @@ For the import/export rules on both the library side and the consumer side, see 
 
 ## 3. Test/demo examples
 
-Every added component needs demo example(s) on the dev test page (opened with `pnpm run dev`). Put an `exampleXxx.jsx` file in the same folder as the component, compose the panel with the standard demo layout components from `src/dev/demo/`, and register the panel in `./src/test-page/examples.jsx` as one entry for the whole component group (not one entry per small variant).
+Every added component needs demo example(s) on the dev test page (opened with `pnpm run dev`). Put an `exampleXxx.jsx` file in the same folder as the component, compose the panel with the standard demo layout components from `mobx/dev/demo/`, and register the panel in `./src/test-page/examples.jsx` as one entry for the whole component group (not one entry per small variant).
 
 For the panel structure, the shared demo stores, and the standard simulated server, see [comp_test_example.md](./comp_test_example.md).
