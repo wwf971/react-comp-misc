@@ -9,7 +9,7 @@
 //   import { Button, Typography, … } from '@wwf971/react-comp-misc/mui/material.js'; a page without MUI
 //
 // Its own entry: an app taking the rest of the kit never takes the desk's stylesheet with it.
-export { DeskShell } from './DeskShell.jsx';
+export { DESK_SIDE_WIDTH, DeskShell } from './DeskShell.jsx';
 export { DeskBar, DeskBarDivider, DeskBarSpace, DeskBarTitle, DeskDocPageButton, DeskLanguage } from './DeskBar.jsx';
 export { DeskSide, DeskSideNote, DeskSideRow, DeskSideTitle, DeskSideTree } from './DeskSide.jsx';
 export { DeskGitChip, DeskPath } from './DeskPlace.jsx';
@@ -17,3 +17,4 @@ export { DeskTable } from './DeskTable.jsx';
 export { DeskIconGrid } from './DeskIconGrid.jsx';
 export { DeskNameField, deskNameEventStop, deskTitleMenuOpen, useDeskNameFocus } from './DeskName.jsx';
 export { deskDropPropsGet } from './desk-drop.js';
+export { deskSpaceContextMenu, deskSpaceIs } from './desk-space.js';

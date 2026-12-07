@@ -52,9 +52,10 @@ export function DeskTable({ rowList, rowIdOf = (row) => row.id, columnList, cell
 		else if (eventType === 'rowClick' && rowById.has(eventData?.rowId)) {
 			const answer = await onRowClick?.(eventData.rowId);
 			if (answer) return answer;
-		} else if (eventType === 'rowContextMenu' && rowById.has(eventData?.rowId)) {
+		} else if (eventType === 'rowContextMenu' && rowById.has(eventData?.rowId) && onRowContextMenu) {
+			// a table asking no menu leaves the browser's own
 			eventData.event?.preventDefault?.();
-			onRowContextMenu?.(eventData.rowId, { x: eventData.event.clientX, y: eventData.event.clientY }, eventData.event);
+			onRowContextMenu(eventData.rowId, { x: eventData.event.clientX, y: eventData.event.clientY }, eventData.event);
 		} else if (eventType === 'rowDragStart') onRowDragStart?.(eventData.rowIds);
 		else if (eventType === 'rowDragEnd') onRowDragEnd?.();
 		else if (eventType === 'rowDropInto') return onRowDropInto?.(eventData.rowIds, eventData.targetRowId) ?? { code: 0 };

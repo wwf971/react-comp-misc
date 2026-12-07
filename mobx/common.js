@@ -191,8 +191,14 @@ function get_top_int(el){
 }
 
 // message_box相关功能
-// read when the module loads in a page; elsewhere (a test under node) there is no document, and none is read
-let message_box_list = typeof document === "undefined" ? null : document.getElementById("message-box-list");
+// the list the boxes stand in, looked up when a message is shown and never when the module loads: the module
+// may load before the page holds the list, or where there is no page at all (a test under node, a stand-in
+// document without getElementById)
+let message_box_list = null;
+function message_box_list_get(){
+    if(!message_box_list || !message_box_list.isConnected) message_box_list = document.getElementById("message-box-list");
+    return message_box_list;
+}
 let child_display_first_index;
 let timer_message_box = null;
 let message_box_count = 0;
@@ -200,6 +206,7 @@ let message_box_display_num = 0;
 
 function create_message_box(message){
     // console.log("create_message_box()")
+    message_box_list_get();
     let message_box = document.createElement("div");
     message_box.classList.add("message-box");
     message_box.id = `message-box-${message_box_count}`;
@@ -231,6 +238,7 @@ function create_message_box(message){
 }
 
 function update_message_box_pos(){
+    if(!message_box_list_get()) return;
     const messageListLength = message_box_list.children.length;
     if(messageListLength === 0) return;
 

@@ -361,10 +361,14 @@ const KeyValuesCompInner = ({
     }
   }, [onEvent]);
 
+  // Stable across renders (the latest onEvent is read when it is called): the measuring below and
+  // the divider drag keep it, and a parent passing a new onEvent at every render measures nothing again.
+  const emitKeyColWidthChangeRef = useRef(emitKeyColWidthChange);
+  emitKeyColWidthChangeRef.current = emitKeyColWidthChange;
   const setKeyColWidthValue = useCallback((nextWidth) => {
     setKeyColWidthLocal(nextWidth);
-    emitKeyColWidthChange(nextWidth);
-  }, [emitKeyColWidthChange]);
+    emitKeyColWidthChangeRef.current(nextWidth);
+  }, []);
 
   const keyColWidthValue = keyColWidthEffective ?? keyColWidthLocal;
 
@@ -487,43 +491,48 @@ const KeyValuesCompInner = ({
     }
     
     let maxWidth = 0;
-    
-    keyRefs.current.forEach(ref => {
-      if (ref) {
-        const cell = ref.closest('.keyvalues-cell');
-        if (cell) {
-          const cellStyle = window.getComputedStyle(cell);
-          const paddingLeft = parseFloat(cellStyle.paddingLeft) || 0;
-          const paddingRight = parseFloat(cellStyle.paddingRight) || 0;
-          const clone = ref.cloneNode(true);
-          clone.style.position = 'fixed';
-          clone.style.left = '-10000px';
-          clone.style.top = '-10000px';
-          clone.style.visibility = 'hidden';
-          clone.style.width = 'max-content';
-          clone.style.minWidth = '0';
-          clone.style.maxWidth = 'none';
-          clone.style.transform = 'none';
-          clone.style.whiteSpace = 'nowrap';
-          clone.style.wordBreak = 'normal';
-          clone.style.display = 'inline-flex';
-          clone.querySelectorAll('*').forEach((element) => {
-            element.style.width = 'auto';
-            element.style.maxWidth = 'none';
-            element.style.whiteSpace = 'nowrap';
-            element.style.wordBreak = 'normal';
-            element.style.display = 'inline-block';
-          });
-          document.body.appendChild(clone);
-          const cellWidth = Math.ceil(clone.getBoundingClientRect().width + paddingLeft + paddingRight);
-          document.body.removeChild(clone);
-          
-          if (cellWidth > maxWidth) {
-            maxWidth = cellWidth;
-          }
-        }
-      }
+
+    // Every key is measured in one layout: the paddings of the cells are read first, then a clone
+    // of each key is put into one box out of sight and the box laid out once. (A clone appended,
+    // measured and removed one key at a time laid the whole page out once per key: tens of
+    // milliseconds for a form of a dozen rows beside a large page.)
+    const entryList = validRefs.map((ref) => {
+      const cellStyle = window.getComputedStyle(ref.closest('.keyvalues-cell'));
+      const paddingX = (parseFloat(cellStyle.paddingLeft) || 0) + (parseFloat(cellStyle.paddingRight) || 0);
+      return { ref, paddingX, clone: null };
     });
+    if (entryList.length > 0) {
+      const box = document.createElement('div');
+      box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:fixed;left:-10000px;top:-10000px;visibility:hidden;pointer-events:none;contain:layout style;display:flex;flex-direction:column;align-items:flex-start;width:max-content;';
+      entryList.forEach((entry) => {
+        const clone = entry.ref.cloneNode(true);
+        clone.style.width = 'max-content';
+        clone.style.minWidth = '0';
+        clone.style.maxWidth = 'none';
+        clone.style.transform = 'none';
+        clone.style.whiteSpace = 'nowrap';
+        clone.style.wordBreak = 'normal';
+        clone.style.display = 'inline-flex';
+        clone.querySelectorAll('*').forEach((element) => {
+          element.style.width = 'auto';
+          element.style.maxWidth = 'none';
+          element.style.whiteSpace = 'nowrap';
+          element.style.wordBreak = 'normal';
+          element.style.display = 'inline-block';
+        });
+        entry.clone = clone;
+        box.appendChild(clone);
+      });
+      document.body.appendChild(box);
+      entryList.forEach((entry) => {
+        const cellWidth = Math.ceil(entry.clone.getBoundingClientRect().width + entry.paddingX);
+        if (cellWidth > maxWidth) {
+          maxWidth = cellWidth;
+        }
+      });
+      document.body.removeChild(box);
+    }
     
     if (maxWidth > 0) {
       const minWidthPx = cssPxNumber(keyColMinWidth);
@@ -553,6 +562,29 @@ const KeyValuesCompInner = ({
       }, 150);
     }
   }, [setKeyColWidthValue, keyColMinWidth, keyColMaxWidth]);
+
+  // What the width of the column of keys depends on: the rows, their keys and how each key is
+  // drawn. A parent drawing again with a new array of the same rows measures nothing again (a form
+  // drawn at every frame measured at every frame); a key whose drawing changes size in place is
+  // caught by the ResizeObserver below. A key that is no text counts by its identity.
+  const keyObjectIdMapRef = useRef(new WeakMap());
+  const keyObjectIdCounterRef = useRef(1);
+  const keyMeasureSignature = rows.map((item, index) => {
+    const key = item?.key;
+    let keyText = '';
+    if (key !== null && key !== undefined && (typeof key === 'object' || typeof key === 'function')) {
+      const idMap = keyObjectIdMapRef.current;
+      if (!idMap.has(key)) {
+        idMap.set(key, keyObjectIdCounterRef.current);
+        keyObjectIdCounterRef.current += 1;
+      }
+      keyText = `\u0003${idMap.get(key)}`;
+    } else if (key !== null && key !== undefined) {
+      keyText = String(key);
+    }
+    const rowId = resolveRowId(item);
+    return `${rowId === null ? `#${index}` : String(rowId)}\u0001${item?.keyCompName ?? ''}\u0001${keyText}`;
+  }).join('\u0002');
 
   // Calculate minimum key column width when keyColWidth is 'min'
   // useLayoutEffect prevents first-paint divider jitter for sync-measurable content.
@@ -632,7 +664,9 @@ const KeyValuesCompInner = ({
       measureAttemptsRef.current = 0;
       lastMeasuredWidthRef.current = 0;
     };
-  }, [rows, alignCol, keyColWidth, keyColWidthEffective, measureMaxWidth]);
+  // rows are read through keyMeasureSignature: their keys, not the identity of the array
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keyMeasureSignature, alignCol, keyColWidth, keyColWidthEffective, measureMaxWidth]);
 
   return (
     <div className="keyvalues-container" ref={containerRef}>

@@ -129,6 +129,8 @@
 
 /* the places: a column of its own, scrolling by itself */
 .desk-kit-side {
+	display: flex;
+	flex-direction: column;
 	flex: none;
 	width: 248px;
 	padding: 10px 8px;
@@ -138,12 +140,38 @@
 	border-right: 1px solid var(--color-fd-border);
 }
 
+/* the side beside an edge the reader drags (DeskShell sideWidth): as wide as its pane */
+.desk-kit > .MuiBox-root > .MuiBox-root > .desk-kit-side {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+}
+
 .desk-kit-side-title {
 	display: block;
 	padding: 14px 10px 4px;
 	font-weight: 600;
 	letter-spacing: 0.05em;
 	text-transform: uppercase;
+}
+
+/* a title with the caller's button at its right: the button stands on the line of the words, the title keeps its height */
+.desk-kit-side-head {
+	display: flex;
+	flex: none;
+	align-items: flex-end;
+	gap: 4px;
+}
+
+.desk-kit-side-head .desk-kit-side-title {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.desk-kit-side-head-action {
+	display: inline-flex;
+	flex: none;
+	margin-bottom: 1px;
 }
 
 .desk-kit-count {

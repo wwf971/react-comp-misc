@@ -3,7 +3,7 @@
 // failed. It knows nothing of what a block stands for; whoever uses it says the states there are
 // and hands it the blocks.
 //
-//   <BlockMap stateList sectionList onBlockClick? />
+//   <BlockMap stateList sectionList onBlockClick? columnTitle? />
 //   <BlockMapGroup sectionListList> … maps … </BlockMapGroup>
 //
 //   stateList     [{ id, label, tone, look }]: the states a block may be in, in the order of the legend
@@ -15,6 +15,16 @@
 //   a block       { id, state, title?, fieldList?: [{ label, value }] }: what is said of it when the
 //                 pointer is on it
 //   onBlockClick  (block, group): a block that can be opened shows a pointer
+//
+// **As a table** (columnTitle: { name, status, block }): a row a group, under a heading row, a line between
+// the rows. The name of the group stands at the left and its blocks at the right; between them **its
+// status**, in two lines, as wide whatever it says (the rows update while a run goes, and nothing moves):
+//
+//   group.status           { label, tone }: the first line, a word in the tone of its state
+//   group.statusPartList   [{ text, tone?, title? }]: the second line, parts side by side, a part in a tone
+//                          where its colour says something (how many passed, how many did not); title:
+//                          what the part counts, said when the pointer rests on it
+//   group.blockText        said in place of blocks, of a group that has none by nature (counted in one pass)
 //
 // **A block has one size wherever it is drawn**, never chosen by whoever draws a map: the side follows
 // how many blocks there are (blockSideOf of block-map-data.js: 14 px, 11 past 700, 8 past 2400), so every map of the app
@@ -42,6 +52,28 @@ const lookStyle = (tone, look) => {
   return { border: `1px solid ${color}`, background: color };
 };
 
+// the status of a group, in a table: a word in the tone of its state, then its numbers, a part a tone
+function StatusCell({ group }) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      {group.status && <Typography noWrap title={t(group.status.label)} sx={{ fontSize: 12.5, lineHeight: '16px', fontWeight: 600, color: TONE[group.status.tone] ?? 'text.secondary' }}>{t(group.status.label)}</Typography>}
+      {group.statusPartList?.length > 0 && (
+        <Typography noWrap component="div" sx={{ fontSize: 12, lineHeight: '17px', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+          {group.statusPartList.map((part, index) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <Box key={index} component="span" title={part.title} sx={part.tone ? { color: TONE[part.tone] ?? 'inherit', fontWeight: 600 } : undefined}>{part.text}</Box>
+          ))}
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
+// the name and the status give way before the blocks do: in a narrow place the blocks keep room for a few a line
+const TABLE_COLUMNS = 'minmax(120px, 300px) minmax(170px, 270px) minmax(180px, 1fr)';
+// the cells of a row are as high as the highest of them and share one line under them, unbroken between the columns
+const TABLE_CELL_SX = { py: 0.75, pr: 2, borderBottom: 1, borderColor: 'divider', minWidth: 0 };
+
 const BlockSideContext = createContext(null);
 
 // maps shown together, one side for all: sectionListList, the sections of each map of the group
@@ -50,7 +82,7 @@ export function BlockMapGroup({ sectionListList, children }) {
   return <BlockSideContext.Provider value={side}>{children}</BlockSideContext.Provider>;
 }
 
-export function BlockMap({ stateList, sectionList, onBlockClick }) {
+export function BlockMap({ stateList, sectionList, onBlockClick, columnTitle }) {
   const groupSide = useContext(BlockSideContext);
   const [hover, setHover] = useState(null);
   const rootRef = useRef(null);
@@ -92,6 +124,31 @@ export function BlockMap({ stateList, sectionList, onBlockClick }) {
         {sectionList.map((section) => (
           <Box key={section.id}>
             {section.label && sectionList.length > 1 && <Typography variant="caption" color="text.secondary" component="div" sx={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', mb: 0.5 }}>{t(section.label)}</Typography>}
+            {columnTitle ? (
+              // a table: a heading row, a row a group (its name, its status, its blocks), a line between the rows
+              <Box role="table" sx={{ display: 'grid', gridTemplateColumns: TABLE_COLUMNS, alignItems: 'stretch', '& > [role="row"]:last-of-type > *': { borderBottom: 0 } }}>
+                <Box role="row" sx={{ display: 'contents' }}>
+                  {[columnTitle.name, columnTitle.status, columnTitle.block].map((title, index) => (
+                    // eslint-disable-next-line react/no-array-index-key
+                    <Typography key={index} role="columnheader" noWrap variant="caption" color="text.secondary" sx={{ pb: 0.5, pr: 2, borderBottom: 1, borderColor: 'divider', fontWeight: 600 }}>{t(title)}</Typography>
+                  ))}
+                </Box>
+                {section.groupList.map((group) => (
+                  <Box key={group.id} role="row" sx={{ display: 'contents' }}>
+                    <Box role="cell" sx={TABLE_CELL_SX}>
+                      <Typography noWrap title={group.label} sx={{ fontSize: 12.5, lineHeight: '16px' }}>{group.label}</Typography>
+                      {group.note && <Typography noWrap variant="caption" color="text.secondary" component="div" sx={{ lineHeight: '17px' }}>{group.note}</Typography>}
+                    </Box>
+                    <Box role="cell" sx={TABLE_CELL_SX}><StatusCell group={group} /></Box>
+                    <Box role="cell" sx={{ ...TABLE_CELL_SX, display: 'flex', flexWrap: 'wrap', gap: side > 9 ? '3px' : '2px', alignContent: 'flex-start', pr: 0, pt: `${6 + Math.max(0, (16 - side) / 2)}px` }}>
+                      {group.blockText ? <Typography variant="caption" color="text.secondary" sx={{ lineHeight: `${Math.max(side, 16)}px` }}>{t(group.blockText)}</Typography>
+                        : group.blockList.map((block) => <div key={block.id} data-block={`${group.id}\t${block.id}`} data-state={block.state} />)}
+                      {!group.blockText && group.blockList.length === 0 && <Typography variant="caption" color="text.disabled" sx={{ lineHeight: `${Math.max(side, 16)}px` }}>{t(group.emptyText ?? 'not started')}</Typography>}
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            ) : (
             <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 260px) minmax(0, 1fr)', columnGap: 2, rowGap: 0.6, alignItems: 'start' }}>
               {section.groupList.map((group) => (
                 <Box key={group.id} sx={{ display: 'contents' }}>
@@ -106,6 +163,7 @@ export function BlockMap({ stateList, sectionList, onBlockClick }) {
                 </Box>
               ))}
             </Box>
+            )}
           </Box>
         ))}
       </Stack>

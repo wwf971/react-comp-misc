@@ -1,4 +1,5 @@
 import { Alert, Box, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
+import { deskSpaceContextMenu } from './desk-space.js';
 
 // The column of places at the left of a desk (../README.md#the-side): rows of places, each a click
 // away, under titles of their own; a place holding others has its rows under it, indented by depth.
@@ -11,15 +12,31 @@ import { Alert, Box, List, ListItemButton, ListItemIcon, ListItemText, Typograph
 //     <DeskSideTree nodeList={cabinetList} … />          a node's childList is drawn under it
 //   </DeskSide>
 //
+// Places that hold what the place shown lists (folders and the things in them, which a person files,
+// names and puts in order) are a file tree instead: TreeView of the kit (../TreeView.jsx) inside DeskSide,
+// the same things in the same order as the list beside it, folded, renamed, dragged, with the menu of a
+// thing on its row and the menu of what can be made on its empty space (../README.md#the-side).
+//
+//   <DeskSide label="…" onSpaceContextMenu={(point) => …}>
+//     <DeskSideTree nodeList={[everything]} … />
+//     <DeskSideTitle>Partitions</DeskSideTitle>
+//     <TreeView itemList={…} sx={{ flex: 1 }} onMenu={(item, point) => …} … />
+//   </DeskSide>
+//
 // The parts read no state of the caller while they draw: what depends on it (what a place takes while
 // something is dragged, a name being typed) is worked out by the caller and handed in as data.
 
-export function DeskSide({ label, children }) {
-	return <nav className="desk-kit-side" aria-label={label}>{children}</nav>;
+//   onSpaceContextMenu({ x, y }, event)   a right click on its empty space (desk-space.js): the caller's menu
+//                  of what can be made
+export function DeskSide({ label, onSpaceContextMenu, children }) {
+	return <nav className="desk-kit-side" aria-label={label} onContextMenu={deskSpaceContextMenu(onSpaceContextMenu)}>{children}</nav>;
 }
 
-export function DeskSideTitle({ children }) {
-	return <Typography className="desk-kit-side-title" variant="caption" color="text.secondary">{children}</Typography>;
+// a title over rows; action: the caller's small button at its right (what adds to the rows under it)
+export function DeskSideTitle({ children, action }) {
+	const title = <Typography className="desk-kit-side-title" variant="caption" color="text.secondary">{children}</Typography>;
+	if (!action) return title;
+	return <div className="desk-kit-side-head">{title}<span className="desk-kit-side-head-action">{action}</span></div>;
 }
 
 // a line said under the rows: nothing kept yet, a problem of what the places are read from

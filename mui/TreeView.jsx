@@ -7,8 +7,8 @@
 //   <TreeView itemList selectedId onOpen
 //             foldedIdList onFoldedChange
 //             title? action? isSearchable? searchPlaceholder? empty?
-//             iconOf? textOf? noteOf? badgeOf? titleOf? menuOf?
-//             onFolderOpen? onRename? canRename? onMove? canDrag? canDrop?
+//             iconOf? textOf? noteOf? badgeOf? titleOf? menuOf? spaceMenuOf? onMenu? menuClassName?
+//             onFolderOpen? onRename? canRename? renameAskId? onRenameEnd? onMove? canDrag? canDrop? dropPropsOf?
 //             isHeadFolder? isHeadFolded? onHeadFoldedChange? isHeadArrowShown? isRightClear?
 //             label? rowHeight? indent? sx? />
 //
@@ -45,14 +45,28 @@
 //   menuOf(item)    [{ label, icon?, onClick, color?, isDisabled? } | 'divider']: what can be done with
 //                   it, behind its ⋯ button and the right button of the mouse. Rename is the first
 //                   line of it when the tree renames
+//   spaceMenuOf()   the same for the empty space of the tree (the room under its last row, as tall as the
+//                   caller makes the tree: sx flex 1 in a column): what can be made there (a new folder, a
+//                   new thing). A tree a person adds to has it: making something needs no row to start from
+//   onMenu(item, { x, y })   given: the caller draws the menus itself (one menu of a thing wherever the app
+//                   shows it), asked by a right click on a row, its ⋯, and a right click on the empty space
+//                   (item null); the tree then draws none, and Rename is asked back by renameAskId
+//   menuClassName   a class of the paper of its own menus (the look of the menus of the app around it)
 //   onRename(item, name)   given: a name is changed in its place (F2, or Rename of the menu): Enter
 //                   or leaving the field says the new name, Escape gives it up. canRename(item): which
+//   renameAskId     the id of a thing whose name is to be typed now (one just made, Rename of the caller's
+//                   own menu): its row opens its field, and onRenameEnd(item) says when it is left, kept or
+//                   given up, so the caller forgets the ask
 //   onMove(item, { parentId, beforeId, afterId })   given: things are dragged. Dropped on the upper
 //                   or lower edge of a row, a thing stands right before (beforeId) or right after
 //                   (afterId) it in its folder; dropped on a folder, or under the last row, it is the
 //                   last there (neither). How the order is kept is the caller's (ranks, for one)
 //   canDrag(item), canDrop(item, { parentId, target, position })   which, and where; a folder is
 //                   never dropped into itself
+//   dropPropsOf(item)   the props making a row take what is dragged from elsewhere by the browser's drag and
+//                   drop (a row of a table beside the tree let go on a folder here): onDragOver, onDragLeave,
+//                   onDrop, and data-drop-over while it would take the drop, which lights the row. Read from
+//                   what the caller worked out in its own render (a key of the item), never from its state
 //
 // The keyboard: the arrows move from row to row, right opens a folder and left folds it (or goes to
 // its folder), Enter opens, F2 renames, Home and End go to the ends. While dragging, a folder the
@@ -106,7 +120,8 @@ export function Highlight({ text, query }) {
 }
 
 export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, foldedIdList = [], onFoldedChange, title = '', action = null, isSearchable = false, searchPlaceholder = 'Search the names',
-  empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, onRename, canRename, onMove, canDrag, canDrop, label = 'Tree', rowHeight = ROW_HEIGHT, indent = INDENT, sx,
+  empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, spaceMenuOf, onMenu, menuClassName, onRename, canRename, renameAskId = null, onRenameEnd, onMove, canDrag, canDrop, dropPropsOf,
+  label = 'Tree', rowHeight = ROW_HEIGHT, indent = INDENT, sx,
   isHeadFolder = false, isHeadFolded = false, onHeadFoldedChange, isHeadArrowShown = true, isRightClear = false }) {
   const hostRef = useRef(null);
   const searchRef = useRef(null);
@@ -114,7 +129,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
   const [isSearchShown, setIsSearchShown] = useState(false);
   const [activeId, setActiveId] = useState(null);
   const [renameId, setRenameId] = useState(null);
-  const [menu, setMenu] = useState(null);       // { item, x, y }
+  const [menu, setMenu] = useState(null);       // { item, x, y }; item null: the menu of the empty space
   // what a line of the menu does, done once the menu is gone: while it goes it holds the keyboard,
   // which a name being changed needs
   const menuActionRef = useRef(null);
@@ -134,6 +149,23 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
     latest.current.onFoldedChange?.([...next]);
   };
   const isRenamable = (item) => Boolean(onRename) && (canRename ? canRename(item) : true);
+  // a name the caller asks to be typed now (a thing just made, Rename of its own menu): its row opens its field
+  useEffect(() => {
+    if (renameAskId !== null && renameAskId !== undefined && itemById.has(renameAskId)) setRenameId(renameAskId);
+  }, [renameAskId, itemById]);
+  const renameEnd = (item) => { setRenameId(null); onRenameEnd?.(item); };
+  // the menu of a thing, or of the empty space (item null): the caller's own when it draws them, else the tree's
+  const menuOpen = (item, x, y) => {
+    if (onMenu) onMenu(item, { x, y });
+    else setMenu({ item, x, y });
+  };
+  // a right click on the empty space of the tree (no row, no button, no field under it)
+  const onSpaceContextMenu = (event) => {
+    if (event.defaultPrevented || event.target.closest?.('[data-tree-id], [data-tree-head], button, input')) return;
+    if (!onMenu && !(spaceMenuOf?.() ?? []).length) return;
+    event.preventDefault();
+    menuOpen(null, event.clientX, event.clientY);
+  };
   const rowFocus = (id) => {
     setActiveId(id);
     // after the row is drawn (a folder just opened holds it)
@@ -285,7 +317,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
     const own = menuOf?.(item) ?? [];
     return isRenamable(item) ? [{ label: 'Rename', icon: <EditOutlined fontSize="small" />, hint: 'F2', onClick: () => setRenameId(item.id) }, ...(own.length ? ['divider'] : []), ...own] : own;
   };
-  const menuList = menu ? menuListOf(menu.item) : [];
+  const menuList = !menu ? [] : menu.item === null ? spaceMenuOf?.() ?? [] : menuListOf(menu.item);
   const isHeadShown = isHeadFolder || Boolean(title) || Boolean(action) || isSearchable;
   const dragItem = drag ? itemById.get(drag.id) : null;
   // a folder head holds the whole tree: folded, nothing under it is drawn, and it is marked for the one shown inside
@@ -308,7 +340,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
   );
 
   return (
-    <Box ref={hostRef} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', ...sx }}>
+    <Box ref={hostRef} onContextMenu={onSpaceContextMenu} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', ...sx }}>
       {isHeadFolder && (
         <ButtonBase component="div" role="treeitem" data-tree-head aria-level={1} aria-expanded={!isFolded} aria-selected={isHeadSelected} aria-label={title || t(label)}
           onClick={headFold} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); headFold(); } }}
@@ -373,7 +405,8 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
           const isSelected = item.id === selectedId;
           const isRenaming = renameId === item.id;
           const drop = drag?.drop?.targetId === item.id ? drag.drop.position : null;
-          const hasMenu = menuListOf(item).length > 0;
+          const hasMenu = Boolean(onMenu) || menuListOf(item).length > 0;
+          const dropProps = dropPropsOf?.(item) ?? null;
           const text = textOf?.(item) ?? '';
           const note = noteOf?.(item) ?? '';
           // said right after the name: how it is joined to something shown elsewhere, or, when lines come from
@@ -387,12 +420,15 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
               tabIndex={(activeId ?? selectedId ?? rowList[0].item.id) === item.id ? 0 : -1} title={isRenaming ? undefined : titleOf?.(item)} disableRipple={isRenaming}
               onClick={() => { if (!isRenaming) { setActiveId(item.id); open(row); } }} onFocus={() => setActiveId(item.id)} onKeyDown={(event) => onRowKey(event, row, index)}
               onPointerDown={(event) => onRowPointerDown(event, row)}
-              onContextMenu={(event) => { if (hasMenu) { event.preventDefault(); setActiveId(item.id); setMenu({ item, x: event.clientX, y: event.clientY }); } }}
+              onContextMenu={(event) => { if (hasMenu && !isRenaming) { event.preventDefault(); setActiveId(item.id); menuOpen(item, event.clientX, event.clientY); } }}
+              {...(dropProps ?? {})}
               sx={{ position: 'relative', width: '100%', height: rowHeight, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 0.5, pl: `${rowPad + row.level * indent}px`, pr: 0.5, borderRadius: 1,
                 fontSize: 13, textAlign: 'left', color: 'text.primary', bgcolor: drop === 'inside' ? SELECTED_BG : isSelected ? SELECTED_BG : 'transparent',
                 opacity: drag?.id === item.id ? 0.45 : 1, outline: drop === 'inside' ? '1.5px solid' : 'none', outlineColor: 'primary.main', outlineOffset: '-1.5px',
                 '&:hover': { bgcolor: drag ? undefined : isSelected ? SELECTED_BG : 'action.hover' }, '&.Mui-focusVisible': { boxShadow: 'inset 0 0 0 1.5px var(--mui-palette-primary-main)' },
-                '& .tree-more': { opacity: menu?.item.id === item.id ? 1 : 0 }, '&:hover .tree-more, &:focus-within .tree-more': { opacity: 1 }, '&:hover .tree-text, &:focus-within .tree-text': { display: hasMenu ? 'none' : undefined } }}>
+                // taking what is dragged from elsewhere (dropPropsOf): lit as a folder taking a row of the tree is
+                '&[data-drop-over]': { bgcolor: SELECTED_BG, outline: '1.5px solid', outlineColor: 'primary.main', outlineOffset: '-1.5px' },
+                '& .tree-more': { opacity: menu?.item?.id === item.id ? 1 : 0 }, '&:hover .tree-more, &:focus-within .tree-more': { opacity: 1 }, '&:hover .tree-text, &:focus-within .tree-text': { display: hasMenu ? 'none' : undefined } }}>
               {/* the arrow of a folder; a file keeps its room, so names of one level stand under each other */}
               <Box component="span" data-tree-fold={row.isFolder ? '' : undefined} onClick={row.isFolder ? (event) => { event.stopPropagation(); foldSet(item.id, row.isOpen); } : undefined}
                 sx={{ flex: 'none', width: 16, height: 16, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary', borderRadius: 0.5, '&:hover': row.isFolder ? { bgcolor: 'action.selected' } : undefined }}>
@@ -400,7 +436,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
               </Box>
               <Box component="span" sx={{ flex: 'none', display: 'inline-flex', color: isSelected ? 'primary.main' : 'text.secondary' }}>{icon}</Box>
               {isRenaming ? (
-                <RenameField name={item.name} onDone={(name) => { setRenameId(null); if (name !== null && name !== item.name) onRename(item, name); rowFocus(item.id); }} />
+                <RenameField name={item.name} onDone={(name) => { renameEnd(item); if (name !== null && name !== item.name) onRename(item, name); rowFocus(item.id); }} />
               ) : (
                 // the words of the row as long as they are (its name, its badge, what is said after them), the rest of
                 // the row empty after them: a line drawn to the row ends there. Narrow, what is said after the name
@@ -423,7 +459,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
               {!isRenaming && text && !note && !isRightClear && <Typography className="tree-text" noWrap component="span" color="text.disabled" sx={{ flex: 'none', fontSize: 11.5, fontVariantNumeric: 'tabular-nums' }}>{text}</Typography>}
               {!isRenaming && hasMenu && (
                 <IconButton className="tree-more" size="small" tabIndex={-1} aria-label={t('What can be done with {name}', { name: item.name })} aria-haspopup="menu"
-                  onClick={(event) => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); setMenu({ item, x: rect.left, y: rect.bottom }); }}
+                  onClick={(event) => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); menuOpen(item, rect.left, rect.bottom); }}
                   // lines from the right: it takes no room of the words, standing over the end of the row while it
                   // shows, on the ground of the row (that of the panel under the colour of the row)
                   sx={isRightClear
@@ -450,7 +486,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
           fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', opacity: drag.drop ? 1 : 0.6 }}>{dragItem.name}</Box>
       )}
       <Menu open={Boolean(menu)} onClose={() => setMenu(null)} disableRestoreFocus anchorReference="anchorPosition" anchorPosition={menu ? { left: menu.x, top: menu.y } : undefined}
-        slotProps={{ paper: { sx: { minWidth: 168 } }, list: { dense: true }, transition: { onExited: () => { const action = menuActionRef.current; menuActionRef.current = null; action?.(); } } }}>
+        slotProps={{ paper: { className: menuClassName, sx: { minWidth: 168 } }, list: { dense: true }, transition: { onExited: () => { const action = menuActionRef.current; menuActionRef.current = null; action?.(); } } }}>
         {menuList.map((one, index) => (one === 'divider' ? <Divider key={`divider-${index}`} /> : (
           <MenuItem key={one.label} disabled={one.isDisabled} onClick={() => { menuActionRef.current = one.onClick; setMenu(null); }} sx={{ fontSize: 13, color: one.color ? `${one.color}.main` : undefined }}>
             {one.icon && <ListItemIcon sx={{ color: 'inherit', minWidth: '28px !important' }}>{one.icon}</ListItemIcon>}

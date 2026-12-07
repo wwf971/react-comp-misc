@@ -1,6 +1,8 @@
 import { ScopedCssBaseline } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { themeOfMode, usePageMode } from '../theme.js';
+import { PanelSplit } from '../PanelSplit.jsx';
+import { deskSpaceContextMenu } from './desk-space.js';
 import './desk.css';
 
 // The frame of a desk (../README.md#the-frame): an app in the whole window, drawn in Material UI in
@@ -17,17 +19,31 @@ import './desk.css';
 //   device      browser | mobile | desktop: what the window is (a portal's config.portal.device);
 //               mobile puts the side above the place
 //   lang        the language the words are in
+//   onSpaceContextMenu({ x, y }, event)   a right click on the empty space of the place shown (desk-space.js):
+//               the caller's menu of what can be made there
+//   sideWidth, onSideWidthChange(width)   given: the edge between the side and the place is dragged
+//               (PanelSplit), the width the reader's, kept by the caller (the browser's storage) and handed
+//               back; a double click on the edge gives the default back. Not on a mobile device
 
-export function DeskShell({ className = '', device, lang, bar, side, after, children }) {
+export const DESK_SIDE_WIDTH = 248;
+
+export function DeskShell({ className = '', device, lang, bar, side, after, onSpaceContextMenu, sideWidth, onSideWidthChange, children }) {
 	const mode = usePageMode();
+	const main = <main className="desk-kit-main" onContextMenu={deskSpaceContextMenu(onSpaceContextMenu)}>{children}</main>;
+	const isSideResized = Boolean(onSideWidthChange) && Boolean(side) && device !== 'mobile';
 	return (
 		<ThemeProvider theme={themeOfMode(mode)}>
 			<ScopedCssBaseline className={`desk-kit not-prose${className ? ` ${className}` : ''}`} data-device={device} lang={lang}>
 				{bar}
-				<div className="desk-kit-body">
-					{side}
-					<main className="desk-kit-main">{children}</main>
-				</div>
+				{isSideResized ? (
+					<PanelSplit direction="row" first={side} second={main} sizeOf="first" size={sideWidth ?? DESK_SIDE_WIDTH} onSizeChange={onSideWidthChange}
+						sizeMin={180} sizeMax={560} otherMin={360} sizeDefault={DESK_SIDE_WIDTH} label="Resize the places at the left" sx={{ flex: '1 1 auto' }} />
+				) : (
+					<div className="desk-kit-body">
+						{side}
+						{main}
+					</div>
+				)}
 				{after}
 			</ScopedCssBaseline>
 		</ThemeProvider>

@@ -11,6 +11,10 @@ None of the list/tree components above implement a complete right-click menu by 
 
 Use stable typed ids for nodes. Avoid ids that depend on display text or list index unless the list index is part of the source model.
 
+## Selection
+
+`data.itemSelectedId` marks one item; `data.itemSelectedIdList` (an array) marks several at once, beside it. The `itemClick` event carries the click (`{ itemId, itemData, event }`), so the consumer reads its modifier keys (Ctrl/⌘ + click adding an item to what is selected); a click with a modifier key does not toggle the item's children.
+
 Each item should provide:
 
 ```js

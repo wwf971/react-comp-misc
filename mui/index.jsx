@@ -395,8 +395,10 @@ const widthLeastOf = (col) => Math.max(COLUMN_WIDTH_MIN, col?.widthMin ?? 0);
 // how far from a border a press still takes it, on either side
 const COLUMN_EDGE_TOLERANCE = 5;
 
-// rows in columns. columnList: [{ key, title, render?, isNum?, isNoWrap?, widthSample?, isTight? }]; isTight: as narrow as
-// what it holds, with little room at its sides (a column of row buttons, the handle of an order). The columns are as wide as what
+// rows in columns. columnList: [{ key, title, titleNode?, render?, isNum?, isNoWrap?, widthSample?, isTight? }]; isTight: as narrow as
+// what it holds, with little room at its sides (a column of row buttons, the handle of an order). titleNode: a heading
+// drawn as it is given, for a heading that is data and not a word of the app (the name of a column of a database, with
+// its logical name under it): never translated. The columns are as wide as what
 // they hold, and a column given a widthSample (a text as wide as the widest it holds: a time, a large
 // count) is never narrower than that text, so it keeps one width while its cells change (a time
 // replaced by a progress, `CellFill`, and back; a count not there yet), until a reader drags a border between two headers: from then on the widths are the
@@ -492,7 +494,7 @@ export function DataTable({ columnList, rowList, rowKey, onRowClick, chosenKey, 
             <TableRow ref={headRef}>
               {columnList.map((col, index) => (
                 <TableCell key={col.key} align={col.isNum ? 'right' : 'left'} sx={{ position: 'relative', ...(col.isTight ? TIGHT_CELL_SX : {}) }}>
-                  <Box component="span" sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t(col.title)}</Box>
+                  {col.titleNode ?? <Box component="span" sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t(col.title)}</Box>}
                   {/* the least width of the column: its sample, set as a cell sets it (digits of one width,
                       as a cell holding numbers that change shows them), unseen and of no height */}
                   {col.widthSample && !isFixed && <Box component="span" aria-hidden sx={{ display: 'block', height: 0, overflow: 'hidden', visibility: 'hidden', whiteSpace: 'nowrap', fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{col.widthSample}</Box>}

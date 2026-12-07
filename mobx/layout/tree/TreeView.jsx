@@ -27,6 +27,8 @@ const TreeView = observer(({
   const itemRootIds = Array.isArray(data?.itemRootIds) ? data.itemRootIds : [];
   const itemDataById = data?.itemDataById || {};
   const itemSelectedId = data?.itemSelectedId;
+  // several items selected at once (marked as the one of itemSelectedId is)
+  const itemSelectedIdList = Array.isArray(data?.itemSelectedIdList) ? data.itemSelectedIdList : null;
   const className = config?.className || '';
   const indentPx = config?.indentPx ?? 10;
   const isItemDragEnabled = config?.isItemDragEnabled === true;
@@ -299,6 +301,7 @@ const TreeView = observer(({
             itemId,
             depth: 0,
             itemSelectedId,
+            itemSelectedIdList,
             itemDataById,
           }}
           config={configResolved}
@@ -320,6 +323,7 @@ const TreeItemNode = observer(({
   const itemId = data?.itemId;
   const depth = data?.depth ?? 0;
   const itemSelectedId = data?.itemSelectedId;
+  const itemSelectedIdList = data?.itemSelectedIdList ?? null;
   const itemDataById = data?.itemDataById || {};
   const indentPx = config?.indentPx ?? 10;
   const getItemComp = config?.getItemComp;
@@ -337,7 +341,7 @@ const TreeItemNode = observer(({
   const isExpanded = itemData.isExpanded === true;
   const childrenLoadState = itemData.childrenLoadState || 'loaded';
   const childrenIds = Array.isArray(itemData.childrenIds) ? itemData.childrenIds : [];
-  const isSelected = itemSelectedId !== undefined && itemSelectedId === itemId;
+  const isSelected = (itemSelectedId !== undefined && itemSelectedId === itemId) || Boolean(itemSelectedIdList?.includes(itemId));
   const canRenderChildren = !isLeaf && isExpanded;
   const ItemComp = getItemComp?.(itemData) || TreeTextItemComp;
   const itemRowClassName = `${getItemRowClassName?.(itemData) ?? ''}`.trim();
@@ -353,11 +357,13 @@ const TreeItemNode = observer(({
     });
   };
 
-  const handleRowClick = async () => {
+  // event: the click (its modifier keys); a click with a modifier (adding to a selection) toggles nothing
+  const handleRowClick = async (event) => {
     if (onEvent) {
-      await onEvent('itemClick', { itemId, itemData });
+      await onEvent('itemClick', { itemId, itemData, event });
     }
-    if (isToggleExpandOnItemClick && !isLeaf && onEvent) {
+    const isModified = Boolean(event?.ctrlKey || event?.metaKey || event?.shiftKey || event?.altKey);
+    if (isToggleExpandOnItemClick && !isLeaf && !isModified && onEvent) {
       await onEvent('toggleExpand', {
         itemId,
         itemData,
@@ -455,6 +461,7 @@ const TreeItemNode = observer(({
                 itemId: childId,
                 depth: depth + 1,
                 itemSelectedId,
+                itemSelectedIdList,
                 itemDataById,
               }}
               config={config}
