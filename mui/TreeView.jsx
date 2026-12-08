@@ -8,6 +8,7 @@
 //             foldedIdList onFoldedChange
 //             title? action? isSearchable? searchPlaceholder? empty?
 //             iconOf? textOf? noteOf? badgeOf? titleOf? menuOf? spaceMenuOf? onMenu? menuClassName?
+//             tickOf? onTick? actionOf? isDimmedOf? isHeadSticky?
 //             onFolderOpen? onRename? canRename? renameAskId? onRenameEnd? onMove? canDrag? canDrop? dropPropsOf?
 //             isHeadFolder? isHeadFolded? onHeadFoldedChange? isHeadArrowShown? isRightClear?
 //             label? rowHeight? indent? sx? />
@@ -21,6 +22,8 @@
 //                   it; without it a click anywhere on a folder folds and opens it
 //   foldedIdList, onFoldedChange   the folders folded, kept by the caller (it may remember them)
 //   title, action   a head line over the tree: a few words, and the caller's buttons at its right
+//   isHeadSticky    the head line and the search under it stay at the top of the box scrolling the tree
+//                   (the caller's: a pane of one height), on the ground of that box
 //   isHeadFolder    the head line is a folder holding the whole tree: its mark is a folder, its title
 //                   reads as a name, a click on it folds and opens the tree (isHeadFolded,
 //                   onHeadFoldedChange: kept by the caller), and what it holds stands one step in.
@@ -42,6 +45,15 @@
 //                   after its title, all of it the words a line ends at; so no line runs through a word
 //                   or a button on its way. The ⋯ of a row takes no room of its words: hovered, it
 //                   stands over the right end of the row, on the ground of the panel (background.default)
+//   tickOf(item), onTick(item, isTicked)   given: things are ticked, a box before the mark of each row
+//                   that answers one. tickOf: true, false, 'some' (a folder holding ticked and unticked
+//                   things: what ticking a folder means is the caller's), { isTicked, why } for a box
+//                   that cannot be changed (greyed, why said under the pointer), null for a row without
+//                   one. A click on the box ticks; the row still opens as it does without boxes
+//   actionOf(item)  the buttons of a row, at its end, there whether the pointer is on it or not (take
+//                   it out, add one under it): the caller's nodes; a click on them never opens the row.
+//                   The ⋯ of such a row stands with them, shown too
+//   isDimmedOf(item)   the row is drawn dimmed (something that cannot be taken now), still read
 //   menuOf(item)    [{ label, icon?, onClick, color?, isDisabled? } | 'divider']: what can be done with
 //                   it, behind its ⋯ button and the right button of the mouse. Rename is the first
 //                   line of it when the tree renames
@@ -74,6 +86,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
+import Checkbox from '@mui/material/Checkbox';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import InputBase from '@mui/material/InputBase';
@@ -120,7 +133,7 @@ export function Highlight({ text, query }) {
 }
 
 export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, foldedIdList = [], onFoldedChange, title = '', action = null, isSearchable = false, searchPlaceholder = 'Search the names',
-  empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, spaceMenuOf, onMenu, menuClassName, onRename, canRename, renameAskId = null, onRenameEnd, onMove, canDrag, canDrop, dropPropsOf,
+  empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, spaceMenuOf, onMenu, menuClassName, tickOf, onTick, actionOf, isDimmedOf, isHeadSticky = false, onRename, canRename, renameAskId = null, onRenameEnd, onMove, canDrag, canDrop, dropPropsOf,
   label = 'Tree', rowHeight = ROW_HEIGHT, indent = INDENT, sx,
   isHeadFolder = false, isHeadFolded = false, onHeadFoldedChange, isHeadArrowShown = true, isRightClear = false }) {
   const hostRef = useRef(null);
@@ -269,7 +282,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
   };
   const onRowPointerDown = (event, row) => {
     if (!onMove || event.button !== 0 || renameId !== null || queryShown.trim() || (canDrag && !canDrag(row.item))) return;
-    if (event.target.closest('button, input, [data-tree-fold]')) return;
+    if (event.target.closest('button, input, [data-tree-fold], [data-tree-tick], [data-tree-action]')) return;
     const view = event.currentTarget.ownerDocument.defaultView ?? window;
     const session = { id: row.item.id, view, element: event.currentTarget, startX: event.clientX, startY: event.clientY, isDragging: false, drop: null, openTimer: 0, openId: null, scrollFrame: 0, x: 0, y: 0 };
     const scroller = (() => {
@@ -366,7 +379,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
         </ButtonBase>
       )}
       {isHeadShown && !isHeadFolder && (
-        <Box sx={{ flex: 'none', display: 'flex', alignItems: 'center', minHeight: rowHeight, pl: 0.75, gap: 0.25 }}>
+        <Box sx={{ flex: 'none', display: 'flex', alignItems: 'center', minHeight: rowHeight, pl: 0.75, gap: 0.25, ...(isHeadSticky ? { position: 'sticky', top: -4, zIndex: 2, bgcolor: 'background.default' } : {}) }}>
           <Typography noWrap variant="caption" color="text.secondary" sx={{ flex: 1, minWidth: 0, fontWeight: 600, letterSpacing: 0.2 }}>{title}</Typography>
           {isSearchable && (
             <Tooltip title={t('Search the names')} disableInteractive>
@@ -380,7 +393,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
       )}
       {isSearchShown && !isFolded && (
         <Box sx={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 0.5, height: rowHeight, mx: 0.5, mb: 0.5, px: 0.75, border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper',
-          '&:focus-within': { borderColor: 'primary.main' } }}>
+          '&:focus-within': { borderColor: 'primary.main' }, ...(isHeadSticky ? { position: 'sticky', top: rowHeight - 4, zIndex: 2, boxShadow: '0 0 0 4px var(--mui-palette-background-default)' } : {}) }}>
           <SearchOutlined sx={{ fontSize: 15, color: 'text.disabled', flex: 'none' }} />
           <InputBase inputRef={searchRef} value={query} placeholder={t(searchPlaceholder)} onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -413,6 +426,10 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
           // the right, the few words otherwise at the end of the row
           const after = note || (isRightClear ? text : '');
           const badge = badgeOf?.(item) ?? null;
+          const tickSaid = tickOf ? tickOf(item) : null;
+          const tick = tickSaid === null || tickSaid === undefined ? null : typeof tickSaid === 'object' ? tickSaid : { isTicked: tickSaid };
+          const rowAction = actionOf?.(item) ?? null;
+          const isDimmed = Boolean(isDimmedOf?.(item));
           const icon = iconOf?.(item, { isOpen: row.isOpen })
             ?? (row.isFolder ? (row.isOpen ? <FolderOpenOutlined sx={{ fontSize: 16 }} /> : <FolderOutlined sx={{ fontSize: 16 }} />) : <InsertDriveFileOutlined sx={{ fontSize: 15 }} />);
           return (
@@ -428,13 +445,21 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
                 '&:hover': { bgcolor: drag ? undefined : isSelected ? SELECTED_BG : 'action.hover' }, '&.Mui-focusVisible': { boxShadow: 'inset 0 0 0 1.5px var(--mui-palette-primary-main)' },
                 // taking what is dragged from elsewhere (dropPropsOf): lit as a folder taking a row of the tree is
                 '&[data-drop-over]': { bgcolor: SELECTED_BG, outline: '1.5px solid', outlineColor: 'primary.main', outlineOffset: '-1.5px' },
-                '& .tree-more': { opacity: menu?.item?.id === item.id ? 1 : 0 }, '&:hover .tree-more, &:focus-within .tree-more': { opacity: 1 }, '&:hover .tree-text, &:focus-within .tree-text': { display: hasMenu ? 'none' : undefined } }}>
+                '& .tree-more': { opacity: menu?.item?.id === item.id || rowAction ? 1 : 0 }, '&:hover .tree-more, &:focus-within .tree-more': { opacity: 1 }, '&:hover .tree-text, &:focus-within .tree-text': { display: hasMenu ? 'none' : undefined } }}>
               {/* the arrow of a folder; a file keeps its room, so names of one level stand under each other */}
               <Box component="span" data-tree-fold={row.isFolder ? '' : undefined} onClick={row.isFolder ? (event) => { event.stopPropagation(); foldSet(item.id, row.isOpen); } : undefined}
                 sx={{ flex: 'none', width: 16, height: 16, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary', borderRadius: 0.5, '&:hover': row.isFolder ? { bgcolor: 'action.selected' } : undefined }}>
                 {row.isFolder && <ChevronRightOutlined sx={{ fontSize: 16, transform: row.isOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.12s' }} />}
               </Box>
-              <Box component="span" sx={{ flex: 'none', display: 'inline-flex', color: isSelected ? 'primary.main' : 'text.secondary' }}>{icon}</Box>
+              {tick !== null && (
+                <Tooltip title={tick.why || ''} disableInteractive placement="right">
+                  <Box component="span" data-tree-tick onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} sx={{ flex: 'none', display: 'inline-flex' }}>
+                    <Checkbox size="small" tabIndex={-1} disableRipple checked={tick.isTicked === true} indeterminate={tick.isTicked === 'some'} disabled={Boolean(tick.why) || !onTick}
+                      onChange={() => onTick?.(item, tick.isTicked !== true)} slotProps={{ input: { 'aria-label': t('Tick {name}', { name: item.name }) } }} sx={{ p: 0, '& svg': { fontSize: 17 } }} />
+                  </Box>
+                </Tooltip>
+              )}
+              <Box component="span" sx={{ flex: 'none', display: 'inline-flex', color: isSelected ? 'primary.main' : 'text.secondary', opacity: isDimmed ? 0.55 : 1 }}>{icon}</Box>
               {isRenaming ? (
                 <RenameField name={item.name} onDone={(name) => { renameEnd(item); if (name !== null && name !== item.name) onRename(item, name); rowFocus(item.id); }} />
               ) : (
@@ -442,7 +467,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
                 // the row empty after them: a line drawn to the row ends there. Narrow, what is said after the name
                 // gives way first, then the name (an ellipsis each); the badge keeps its room, and the box clips what
                 // is left: nothing lies over another
-                <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+                <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', opacity: isDimmed ? 0.55 : 1 }}>
                   <Box component="span" data-tree-anchor sx={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden', display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
                     {/* never shrunk while what follows has room to give: a name shrunk by a fraction of a pixel shows an ellipsis */}
                     <Box component="span" sx={{ flex: '0 0 auto', maxWidth: '100%', minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
@@ -457,6 +482,9 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
               )}
               {/* a note says how the row is joined in the place of what it says otherwise: a line drawn to it runs where the words were */}
               {!isRenaming && text && !note && !isRightClear && <Typography className="tree-text" noWrap component="span" color="text.disabled" sx={{ flex: 'none', fontSize: 11.5, fontVariantNumeric: 'tabular-nums' }}>{text}</Typography>}
+              {!isRenaming && rowAction && (
+                <Box component="span" data-tree-action onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} sx={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 0.125 }}>{rowAction}</Box>
+              )}
               {!isRenaming && hasMenu && (
                 <IconButton className="tree-more" size="small" tabIndex={-1} aria-label={t('What can be done with {name}', { name: item.name })} aria-haspopup="menu"
                   onClick={(event) => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); menuOpen(item, rect.left, rect.bottom); }}

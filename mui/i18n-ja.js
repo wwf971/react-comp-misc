@@ -43,4 +43,17 @@ export const JA_COMPONENTS = {
   'None is shown.': '表示中のものがありません。',
   'It cannot be changed now.': '今は変更できません。',
   'Wait until it is done.': '終わるまでお待ちください。',
+  // things ticked in a tree (TreeView tickOf), and chosen out of a tree into a list of one's own (TreePick)
+  'Tick {name}': '{name}を選択',
+  'What there is': 'ここにあるもの',
+  Chosen: '選んだもの',
+  'Nothing to choose from.': '選べるものがありません。',
+  'Nothing is chosen yet: tick things on the left.': 'まだ何も選んでいません。左の一覧でチェックを入れてください。',
+  'Take everything out': 'すべて外す',
+  'Take it out': '外す',
+  'Take {name} out': '{name}を外す',
+  'Name it for here': 'ここでの名前を付ける',
+  'Name {name} for here': '{name}にここでの名前を付ける',
+  'was {name}': '元の名前：{name}',
+  'Drag a row to put it in another place.': '行をドラッグすると順序を変えられます。',
 };
