@@ -1,5 +1,6 @@
-// What the tree of the app (TreeView.jsx) draws, worked out from the things it is given: nothing
-// here draws, so it is tested without a browser (frontend/tests/tree.test.mjs).
+// What the tree of the app (TreeView.jsx) draws, worked out from the things it is given, and which
+// folders that appear new it folds (IconTree.jsx too): nothing here draws, so it is tested without a
+// browser (frontend/tests/tree.test.mjs).
 
 // where a text holds the words searched for: [[from, to]], none when nothing is searched
 export function matchRangeList(text, query) {
@@ -49,6 +50,32 @@ export function treeRowListBuild(itemList, foldedSet, query = '') {
   };
   walk(null, 0, false);
   return { rowList, matchCount };
+}
+
+// the ids holding a thing: its folder, the folder of that, up to the top (itemById: id to { parentId })
+export function treeHolderSetOf(itemById, id) {
+  const out = new Set();
+  for (let at = itemById.get(id)?.parentId; at !== null && at !== undefined && !out.has(at); at = itemById.get(at)?.parentId) out.add(at);
+  return out;
+}
+
+// Folders that appear new start folded (knownIdList of TreeView and IconTree). The caller keeps what the
+// tree has shown (knownIdList; null while nothing is kept); the tree says
+//   idList          what it keeps track of now: its folders (an icon tree: whatever has a fold or a dot)
+//   seenSet         the ids of anything it has drawn since it was made: a folder that was a leaf a moment
+//                   ago is no new folder
+//   foldableIdSet   given: those of idList that a fold does something to now (a dot holds nothing)
+//   keepOpenSet     what holds the one shown: never folded by this, so the one shown stays in sight
+// Answers { foldIdList, knownIdList }: the new ones to fold, and the list to keep now (idList: what is
+// gone is dropped, so it comes back folded), or null when it holds what the one given holds. With
+// knownIdList null nothing is new: what is there the first time is taken as it is
+export function treeFoldNewOf(idList, knownIdList, { seenSet = new Set(), foldableIdSet = null, keepOpenSet = new Set() } = {}) {
+  if (!Array.isArray(knownIdList)) return { foldIdList: [], knownIdList: [...idList] };
+  const knownSet = new Set(knownIdList);
+  const nowSet = new Set(idList);
+  const foldIdList = idList.filter((id) => !knownSet.has(id) && !seenSet.has(id) && !keepOpenSet.has(id) && (!foldableIdSet || foldableIdSet.has(id)));
+  const isSame = knownSet.size === nowSet.size && idList.every((id) => knownSet.has(id));
+  return { foldIdList, knownIdList: isSame ? null : [...nowSet] };
 }
 
 // the measures of a row of TreeView, which treeHeadMarkOf reads

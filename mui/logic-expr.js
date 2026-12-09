@@ -1,17 +1,21 @@
 // Logic expressions: AND, OR and NOT over leaves an owner gives the meaning of, nested as deep as
 // needed. Pure, and the one such tree an app needs: a filter of rows, a rule matching records, any
-// condition of all of / any of / none of, is a logic expression with leaves of its own.
+// condition of all of / any of / not, is a logic expression with leaves of its own.
 //
 //   group    { op: 'and' | 'or', itemList: [node] }  every one, or any one, of its items holds
-//            { op: 'not', itemList: [node] }         none of its items holds
+//            { op: 'not', itemList: [node] }         exactly one item: holds when it does not. Never
+//                                                    several (read as NOR by one, NAND by another):
+//                                                    several are negated as a group inside it
 //   leaf     any object whose op is not a logic op: its owner's
 //   nothing  null, {}, or a group of no items: holds
 //
-//   logicEval(node, leafEval)              whether it holds
+//   logicEval(node, leafEval)              whether it holds (a not of several throws)
 //   logicLeafList(node)                    its leaves in order
 //   logicText(node, leafText, option)      in words: a and (b or c); option.word words and/or/not
 //   logicEditStart(node) / logicEditEnd(node)   as an editor holds it (a group at the top) and back
-//   logicProblem(node, leafProblem)        what keeps it from being kept: the first a leaf lacks
+//   logicOpSet(group, op)                  a group switched to another op, its meaning explicit
+//   logicProblem(node, leafProblem)        what keeps it from being kept: a not of no item or of
+//                                          several, else the first a leaf lacks
 //   logicMap(node, leafMap)                the same tree, each leaf replaced
 //   logicDiagramBuild(node, option)        the data of a drawing: leaves at the left, a card per
 //                                          group joining its items, the result at the right
@@ -19,21 +23,26 @@
 
 export const LOGIC_OP_LIST = ['and', 'or', 'not'];
 // how a group is said where a person chooses it, and what it means
-export const LOGIC_LABEL = { and: 'All of', or: 'Any of', not: 'None of' };
-export const LOGIC_HINT = { and: 'Holds when every item holds', or: 'Holds when at least one item holds', not: 'Holds when no item holds' };
+export const LOGIC_LABEL = { and: 'All of', or: 'Any of', not: 'Not' };
+export const LOGIC_HINT = { and: 'Holds when every item holds', or: 'Holds when at least one item holds', not: 'Holds when its one item does not hold' };
 // how a group is drawn: the operator's own word
 export const LOGIC_WORD = { and: 'AND', or: 'OR', not: 'NOT' };
+// what is wrong with a not of no item or of several (logic_expr.py says the same)
+export const LOGIC_NOT_PROBLEM = 'NOT takes exactly one item: put a group inside it to negate several';
 
 export const logicIsGroup = (node) => LOGIC_OP_LIST.includes(node?.op);
 export const logicIsEmpty = (node) => !node || (typeof node === 'object' && Object.keys(node).length === 0) || (logicIsGroup(node) && !(node.itemList ?? []).length);
+// a not holding other than one item: never judged, never read as and or as or
+const logicNotIsWrong = (node) => node?.op === 'not' && (node.itemList ?? []).length !== 1;
 
 export function logicEval(node, leafEval) {
   if (logicIsEmpty(node)) return true;
   if (!logicIsGroup(node)) return Boolean(leafEval(node));
-  const resultList = (node.itemList ?? []).map((item) => logicEval(item, leafEval));
+  if (logicNotIsWrong(node)) throw new Error(LOGIC_NOT_PROBLEM);
+  const resultList = node.itemList.map((item) => logicEval(item, leafEval));
   if (node.op === 'and') return resultList.every(Boolean);
   if (node.op === 'or') return resultList.some(Boolean);
-  return !resultList.some(Boolean);
+  return !resultList[0];
 }
 
 export function logicLeafList(node, out = []) {
@@ -58,16 +67,19 @@ export function logicText(node, leafText, option = {}, isTop = true) {
   const { word = (text) => text } = option;
   if (logicIsEmpty(node)) return '';
   if (!logicIsGroup(node)) return leafText(node);
-  const partList = (node.itemList ?? []).map((item) => logicText(item, leafText, option, false)).filter(Boolean);
+  // the item of a not stands in the not's own parentheses: not (a or b)
+  const partList = (node.itemList ?? []).map((item) => logicText(item, leafText, option, node.op === 'not')).filter(Boolean);
   if (!partList.length) return '';
-  if (node.op === 'not') return sentenceFill(word(LOGIC_NOT_SENTENCE), { text: partList.length === 1 ? partList[0] : partList.join(` ${word('or')} `) });
+  // not (its one item); several (a wrong form, logicProblem says so) are listed as they are, never
+  // joined by and or by or
+  if (node.op === 'not') return sentenceFill(word(LOGIC_NOT_SENTENCE), { text: partList.join(', ') });
   if (partList.length === 1) return partList[0];
   const joined = partList.join(` ${word(node.op)} `);
   return isTop ? joined : `(${joined})`;
 }
 
 // as an editor holds it: always a group at the top; and back: nothing when it holds nothing, a group
-// of one item (but not) as that item
+// of one item as that item; a not stays a not of its item, and goes when its item is nothing
 export const logicEditStart = (node) => (logicIsEmpty(node) ? { op: 'and', itemList: [] } : logicIsGroup(node) ? node : { op: 'and', itemList: [node] });
 export function logicEditEnd(node) {
   if (logicIsEmpty(node)) return null;
@@ -77,7 +89,21 @@ export function logicEditEnd(node) {
   return node.op !== 'not' && itemList.length === 1 ? itemList[0] : { ...node, itemList };
 }
 
+// A group switched to another op by a person, meaning what it shows. To not: several items are first
+// put in a group of the op they had, so it reads not (a and b), never a not of several; one item is
+// negated as it is. From not: its one item is kept (a group of the op chosen, holding nothing else,
+// gives its items back, so and → not → and comes back as it was)
+export function logicOpSet(group, op) {
+  const itemList = group.itemList ?? [];
+  if (op === group.op) return group;
+  if (op === 'not') return { ...group, op, itemList: itemList.length > 1 ? [{ op: group.op, itemList }] : itemList };
+  const [inner] = itemList;
+  const isInnerTaken = group.op === 'not' && itemList.length === 1 && inner?.op === op && Object.keys(inner).every((key) => key === 'op' || key === 'itemList');
+  return { ...group, op, itemList: isInnerTaken ? inner.itemList ?? [] : itemList };
+}
+
 export function logicProblem(node, leafProblem) {
+  if (logicNotIsWrong(node)) return LOGIC_NOT_PROBLEM;
   if (logicIsEmpty(node)) return '';
   if (logicIsGroup(node)) return (node.itemList ?? []).map((item) => logicProblem(item, leafProblem)).find(Boolean) ?? '';
   return leafProblem(node) || '';

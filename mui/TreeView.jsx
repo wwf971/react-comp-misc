@@ -5,7 +5,7 @@
 // ../mobx/app/side-list/ItemTree.jsx), in Material UI.
 //
 //   <TreeView itemList selectedId onOpen
-//             foldedIdList onFoldedChange
+//             foldedIdList onFoldedChange knownIdList? onKnownChange?
 //             title? action? isSearchable? searchPlaceholder? empty?
 //             iconOf? textOf? noteOf? badgeOf? titleOf? menuOf? spaceMenuOf? onMenu? menuClassName?
 //             tickOf? onTick? actionOf? isDimmedOf? isHeadSticky?
@@ -21,6 +21,14 @@
 //   onFolderOpen    given: the name of a folder opens it as a click on a file does, and its arrow folds
 //                   it; without it a click anywhere on a folder folds and opens it
 //   foldedIdList, onFoldedChange   the folders folded, kept by the caller (it may remember them)
+//   knownIdList, onKnownChange     given (onKnownChange): folders that appear new start folded. The
+//                   caller keeps the folders the tree has shown (it may remember them; null while it
+//                   keeps nothing, and then what is there is taken as it is, nothing folded). A folder
+//                   not among them, and not drawn since the tree was made (a thing that just came to
+//                   hold something is no new folder), is folded at once and said by onFoldedChange,
+//                   unless it holds the one selected; the list said back is the folders there now, so
+//                   one that goes and comes back is new again. It is the tree's own: two trees given
+//                   one list would each take the other's folders for gone (tree-data.js treeFoldNewOf)
 //   title, action   a head line over the tree: a few words, and the caller's buttons at its right
 //   isHeadSticky    the head line and the search under it stay at the top of the box scrolling the tree
 //                   (the caller's: a pane of one height), on the ground of that box
@@ -105,9 +113,32 @@ import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { t } from './host.js';
 import { SteadyText } from './SteadyText.jsx';
-import { ARROW, ARROW_GAP, HEAD_PAD, ROW_HEIGHT, matchRangeList, treeHeadMarkOf, treeRowListBuild } from './tree-data.js';
+import { ARROW, ARROW_GAP, HEAD_PAD, ROW_HEIGHT, matchRangeList, treeFoldNewOf, treeHeadMarkOf, treeHolderSetOf, treeRowListBuild } from './tree-data.js';
 
 export { matchRangeList, treeHeadMarkOf, treeRowListBuild };
+
+// Folders that appear new start folded (knownIdList, onKnownChange: the head of this file; IconTree has
+// them too). Answers the folded set to draw: what the caller keeps, with the new ones folded in at once,
+// so nothing opens for a moment; they are said to the caller after the drawing.
+//   idList          what is kept track of (the folders); foldableIdSet: those a fold does something to now
+//   selectedId      the one shown: what holds it is never folded by this
+export function useFoldNew({ itemList, idList, foldableIdSet = null, selectedId = null, foldedIdList, onFoldedChange, knownIdList, onKnownChange }) {
+  // anything drawn since the tree was made
+  const seenRef = useRef(new Set());
+  const isOn = Boolean(onKnownChange);
+  const step = useMemo(() => {
+    if (!isOn) return null;
+    const itemById = new Map(itemList.map((item) => [item.id, item]));
+    return treeFoldNewOf(idList, knownIdList ?? null, { seenSet: seenRef.current, foldableIdSet, keepOpenSet: treeHolderSetOf(itemById, selectedId) });
+  }, [isOn, itemList, idList, foldableIdSet, knownIdList, selectedId]);
+  useEffect(() => {
+    if (!step) return;
+    if (step.foldIdList.length > 0) onFoldedChange?.([...new Set([...foldedIdList, ...step.foldIdList])]);
+    if (step.knownIdList) onKnownChange(step.knownIdList);
+    for (const item of itemList) seenRef.current.add(item.id);
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => new Set([...foldedIdList, ...(step?.foldIdList ?? [])]), [foldedIdList, step]);
+}
 
 const INDENT = 16;
 const DRAG_START = 5;
@@ -132,7 +163,7 @@ export function Highlight({ text, query }) {
   return partList;
 }
 
-export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, foldedIdList = [], onFoldedChange, title = '', action = null, isSearchable = false, searchPlaceholder = 'Search the names',
+export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, foldedIdList = [], onFoldedChange, knownIdList = null, onKnownChange, title = '', action = null, isSearchable = false, searchPlaceholder = 'Search the names',
   empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, spaceMenuOf, onMenu, menuClassName, tickOf, onTick, actionOf, isDimmedOf, isHeadSticky = false, onRename, canRename, renameAskId = null, onRenameEnd, onMove, canDrag, canDrop, dropPropsOf,
   label = 'Tree', rowHeight = ROW_HEIGHT, indent = INDENT, sx,
   isHeadFolder = false, isHeadFolded = false, onHeadFoldedChange, isHeadArrowShown = true, isRightClear = false }) {
@@ -147,7 +178,9 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
   // which a name being changed needs
   const menuActionRef = useRef(null);
   const [drag, setDrag] = useState(null);       // { id, x, y, drop: { targetId, position } | null }
-  const foldedSet = useMemo(() => new Set(foldedIdList), [foldedIdList]);
+  const folderIdList = useMemo(() => itemList.filter((item) => item.isFolder).map((item) => item.id), [itemList]);
+  // what the caller folded, and the folders that appeared new (knownIdList)
+  const foldedSet = useFoldNew({ itemList, idList: folderIdList, selectedId, foldedIdList, onFoldedChange, knownIdList, onKnownChange });
   const itemById = useMemo(() => new Map(itemList.map((item) => [item.id, item])), [itemList]);
   const { rowList, matchCount } = useMemo(() => treeRowListBuild(itemList, foldedSet, isSearchShown ? query : ''), [itemList, foldedSet, query, isSearchShown]);
   const queryShown = isSearchShown ? query : '';

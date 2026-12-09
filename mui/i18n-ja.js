@@ -56,4 +56,15 @@ export const JA_COMPONENTS = {
   'Name {name} for here': '{name}にここでの名前を付ける',
   'was {name}': '元の名前：{name}',
   'Drag a row to put it in another place.': '行をドラッグすると順序を変えられます。',
+  // a logic expression edited (LogicEditor, logic-expr.js): its groups, what each means, a not of one item
+  'All of': 'すべて',
+  'Any of': 'いずれか',
+  Not: 'ではない',
+  'Holds when every item holds': 'すべての項目が成り立つとき成り立つ',
+  'Holds when at least one item holds': 'いずれかの項目が成り立つとき成り立つ',
+  'Holds when its one item does not hold': 'その 1 つの項目が成り立たないとき成り立つ',
+  'NOT takes exactly one item: put a group inside it to negate several': 'NOT の項目は 1 つだけです：複数を否定するには、中にグループを置いてください',
+  'NOT takes exactly one item: add to the group inside it.': 'NOT の項目は 1 つだけです：中のグループに追加してください。',
+  'NOT takes exactly one item. To negate several: choose All of or Any of, add them, then choose Not again.': 'NOT の項目は 1 つだけです。複数を否定するには、「すべて」か「いずれか」を選んで項目を追加し、もう一度「ではない」を選んでください。',
+  'Add the one item it negates.': '否定する項目を 1 つ追加してください。',
 };

@@ -4,7 +4,7 @@
 // layout is icon-tree-data.js.
 //
 //   <IconTree itemList nodeOf width
-//             foldedIdList onFoldedChange focusId?
+//             foldedIdList onFoldedChange knownIdList? onKnownChange? focusId?
 //             isSlant? isFoldable? option?
 //             slotOf? diagramFinish? onNodeClick? labelOf? padding? />
 //
@@ -15,6 +15,11 @@
 //   width           the room of the tree: every node reaches its right edge (less option.rightRoom)
 //   foldedIdList, onFoldedChange   the items folded, kept by the caller (it may remember them). A folded
 //                   item stands in for what it holds: it is marked when the one shown is inside it
+//   knownIdList, onKnownChange     given (onKnownChange): items that appear new start folded, as in
+//                   TreeView (its head says how): kept track of are the items with a fold or a dot (a
+//                   dot that comes to hold something is no new item), folded only what has a fold, never
+//                   what holds focusId. The list is the tree's own: a caller drawing other items in it
+//                   (another root) keeps one list for each
 //   focusId         the item shown: its node is marked (isFocus), or the folded item it is inside
 //   isSlant         branches enter their child on a slant of 45° (default: horizontally)
 //   isFoldable      the tree's own say on folds, the last of the priority (default true)
@@ -37,14 +42,15 @@ import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import RemoveOutlined from '@mui/icons-material/RemoveOutlined';
-import { iconTreeBuild, iconTreeFrameOf } from './icon-tree-data.js';
+import { iconTreeBuild, iconTreeFoldOf, iconTreeFrameOf } from './icon-tree-data.js';
 import { host, t } from './host.js';
+import { useFoldNew } from './TreeView.jsx';
 
 const FOLD_SIZE = 13;
 // the mark of a fork with nothing to fold: smaller than a fold, and not a box
 const DOT_SIZE = 6;
 
-export function IconTree({ itemList, nodeOf, width, foldedIdList = [], onFoldedChange, focusId = null, isSlant = false, isFoldable = true, option,
+export function IconTree({ itemList, nodeOf, width, foldedIdList = [], onFoldedChange, knownIdList = null, onKnownChange, focusId = null, isSlant = false, isFoldable = true, option,
   slotOf, diagramFinish, onNodeClick, labelOf, padding = 4, defaults }) {
   // where the point (0, 0) of the diagram is drawn: folds and slots are placed from here. The frame of
   // the drawing is the tree's, from its layout, so the larger mark of the one shown, whichever it is,
@@ -53,7 +59,11 @@ export function IconTree({ itemList, nodeOf, width, foldedIdList = [], onFoldedC
   const onOrigin = useCallback((next) => setOrigin((old) => (old.x === next.x && old.y === next.y ? old : next)), []);
   const [slotHeightById, setSlotHeightById] = useState({});
   const onSlotHeight = useCallback((id, height) => setSlotHeightById((old) => (old[id] === height ? old : { ...old, [id]: height })), []);
-  const foldedIdSet = useMemo(() => new Set(foldedIdList), [foldedIdList]);
+  // what the caller folded, and the items that appeared new (knownIdList): those with a fold or a dot are kept track of
+  const foldById = useMemo(() => iconTreeFoldOf(itemList, isFoldable), [itemList, isFoldable]);
+  const trackIdList = useMemo(() => itemList.filter((item) => foldById.get(item.id)).map((item) => item.id), [itemList, foldById]);
+  const foldableIdSet = useMemo(() => new Set(itemList.filter((item) => foldById.get(item.id) === 'fold').map((item) => item.id)), [itemList, foldById]);
+  const foldedIdSet = useFoldNew({ itemList, idList: trackIdList, foldableIdSet, selectedId: focusId, foldedIdList, onFoldedChange, knownIdList, onKnownChange });
   const hostRef = useRef(null);
   const anchorById = useSlotAnchor(hostRef, origin);
   const { diagram, layout } = useMemo(() => iconTreeBuild(itemList, { ...option, nodeOf, diagramFinish, defaults, width, foldedIdSet, focusId, slotHeightById, isSlant, isFoldable, anchorById }),
