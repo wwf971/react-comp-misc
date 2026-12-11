@@ -67,4 +67,8 @@ export const JA_COMPONENTS = {
   'NOT takes exactly one item: add to the group inside it.': 'NOT の項目は 1 つだけです：中のグループに追加してください。',
   'NOT takes exactly one item. To negate several: choose All of or Any of, add them, then choose Not again.': 'NOT の項目は 1 つだけです。複数を否定するには、「すべて」か「いずれか」を選んで項目を追加し、もう一度「ではない」を選んでください。',
   'Add the one item it negates.': '否定する項目を 1 つ追加してください。',
+  // TextDiff
+  'The two are the same.': '2 つは同じです。',
+  'Spacing alone: the same words': '空白だけの違い：文字は同じ',
+  'An empty line': '空行',
 };
