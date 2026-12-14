@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { makeAutoObservable } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import ButtonWithDropDown from './ButtonWithDropDown.jsx';
 import BoolSlider from './BoolSlider.jsx';
 import NumValue from './NumValue.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
+import CopyButton from './CopyButton.jsx';
 import {
   DemoPanel,
   Example,
@@ -410,10 +411,27 @@ const NumValueExample = observer(function NumValueExample({ store }) {
   );
 });
 
+const CopyButtonExample = observer(function CopyButtonExample() {
+  const [said, saidSet] = useState('');
+  return (
+    <Example title="CopyButton">
+      <CompDemoArea>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <CopyButton data={{ text: 'https://example.com/watch/?s=w7abc&l=0123456789abcdef' }} config={{ title: 'Copy the address of the link' }} onEvent={(type, data) => saidSet(`${type}: ${data.text ?? data.message}`)} />
+          <CopyButton config={{ label: 'Copy key', textGet: () => new Promise((resolve) => setTimeout(() => resolve('k3y-asked-now'), 300)) }} onEvent={(type, data) => saidSet(`${type}: ${data.text ?? data.message}`)} />
+          <CopyButton data={{ text: 'icon alone' }} config={{ isLabelShown: false, title: 'Copy' }} />
+          <CopyButton data={{ text: 'x' }} config={{ isDisabled: true, title: 'Nothing to copy before the livestream is on' }} />
+        </div>
+        <div className="num-value-example-note">{said || 'what the last copy said'}</div>
+      </CompDemoArea>
+    </Example>
+  );
+});
+
 const ButtonExamplesPanel = () => (
   <DemoPanel>
     <Explanation titleText="Buttons">
-      Button helpers: dropdown actions, boolean slider, number editor, and segmented control.
+      Button helpers: dropdown actions, boolean slider, number editor, segmented control, and a copy button.
     </Explanation>
     <ExampleGroup title="Variants">
       <ExampleStackVertical>
@@ -421,6 +439,7 @@ const ButtonExamplesPanel = () => (
         <BoolSliderExample />
         <NumValueExample />
         <SegmentedControlExample />
+        <CopyButtonExample />
       </ExampleStackVertical>
     </ExampleGroup>
   </DemoPanel>

@@ -50,6 +50,11 @@ const MenuComp = ({
     return null;
   }
 
+  // where the menu is mounted: the body, or what the host names (config.container). a menu opened
+  // from inside something shown in the top layer of the browser (a popover, a modal dialog) is
+  // mounted inside it: anything mounted in the body stands under the top layer, whatever its z-index
+  const container = config?.container instanceof Element && config.container.isConnected ? config.container : document.body;
+
   return createPortal((
     <>
       <div
@@ -66,7 +71,7 @@ const MenuComp = ({
         onEvent={requestMenuEvent}
       />
     </>
-  ), document.body);
+  ), container);
 };
 
 export default MenuComp;

@@ -1,0 +1,183 @@
+/*
+ * PanelSide and PanelSideToggle (comp_panel_side.md): a side beside a main area, a drawer over it
+ * where the box is narrow. The component sets none of the variables below, so a host gives them on
+ * any element around it (its page, its frame) or on its own class (config.className):
+ *
+ *   --panel-side-width              the side beside the main area (280px)
+ *   --panel-side-gap                between the side and the main area, beside each other (0)
+ *   --panel-side-drawer-width       the drawer (min(320px, 86%))
+ *   --panel-side-drawer-padding     inside the drawer: the side has no frame of its own there (0)
+ *   --panel-side-drawer-background  the drawer's ground (#fff)
+ *   --panel-side-drawer-border      the line along its open edge (rgb(0 0 0 / 0.12))
+ *   --panel-side-drawer-shadow      (0 8px 28px rgb(0 0 0 / 0.18))
+ *   --panel-side-backdrop           what dims the main area under the open drawer (rgb(0 0 0 / 0.32))
+ *   --panel-side-duration           how long it moves (220ms; none where less motion is asked for)
+ *   --panel-side-layer              the drawer's z-index in the box, over what the main area stacks
+ *                                   (20; the dimmed rest one under it)
+ *   --panel-side-toggle-*           the default look of the toggle: -border, -hover, -focus
+ */
+
+.panel-side {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  gap: var(--panel-side-gap, 0px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel-side[data-side='end'] {
+  flex-direction: row-reverse;
+}
+
+/* the side and the main area are columns: what they hold fills them (flex: 1 1 0) and scrolls inside */
+.panel-side-side {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--panel-side-width, 280px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel-side-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- narrow: the side is a drawer over the main area ---------- */
+
+.panel-side[data-narrow] {
+  gap: 0;
+  isolation: isolate;
+}
+
+/* over the whole box (its padding too), at its start edge, out of sight while closed */
+.panel-side[data-narrow] > .panel-side-side {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: var(--panel-side-layer, 20);
+  width: var(--panel-side-drawer-width, min(320px, 86%));
+  max-width: 100%;
+  padding: var(--panel-side-drawer-padding, 0);
+  overflow: hidden;
+  border-inline-end: 1px solid var(--panel-side-drawer-border, rgb(0 0 0 / 0.12));
+  background: var(--panel-side-drawer-background, #fff);
+  box-shadow: var(--panel-side-drawer-shadow, 0 8px 28px rgb(0 0 0 / 0.18));
+  outline: none;
+  overscroll-behavior: contain;
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+
+.panel-side[data-narrow][data-side='end'] > .panel-side-side {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--panel-side-drawer-border, rgb(0 0 0 / 0.12));
+  transform: translateX(100%);
+}
+
+/* a right-to-left page: the start is the right */
+.panel-side[data-narrow]:dir(rtl) > .panel-side-side {
+  transform: translateX(100%);
+}
+
+.panel-side[data-narrow][data-side='end']:dir(rtl) > .panel-side-side {
+  transform: translateX(-100%);
+}
+
+/* open: seen as what holds it is (inherit, never visible: a PanelSide in a hidden tab stays hidden) */
+.panel-side[data-narrow][data-open][data-side] > .panel-side-side {
+  transform: none;
+  visibility: inherit;
+}
+
+.panel-side-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--panel-side-layer, 20) - 1);
+  background: var(--panel-side-backdrop, rgb(0 0 0 / 0.32));
+  opacity: 0;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.panel-side[data-open] > .panel-side-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* it moves only once it stood still in its place (data-animated): never while the side changes
+   between beside and over. closing, it is hidden once it is out of sight */
+.panel-side[data-narrow][data-animated] > .panel-side-side {
+  transition:
+    transform var(--panel-side-duration, 220ms) cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s linear var(--panel-side-duration, 220ms);
+}
+
+.panel-side[data-narrow][data-animated][data-open] > .panel-side-side {
+  transition:
+    transform var(--panel-side-duration, 220ms) cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s;
+}
+
+.panel-side[data-narrow][data-animated] > .panel-side-backdrop {
+  transition: opacity var(--panel-side-duration, 220ms) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-side[data-narrow][data-animated] > .panel-side-side,
+  .panel-side[data-narrow][data-animated][data-open] > .panel-side-side,
+  .panel-side[data-narrow][data-animated] > .panel-side-backdrop {
+    transition: none;
+  }
+}
+
+/* ---------- the toggle ---------- */
+
+.panel-side-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+}
+
+/* its default look, left out where the host gives its own (config.buttonClassName) */
+.panel-side-toggle-look {
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--panel-side-toggle-border, rgb(0 0 0 / 0.16));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel-side-toggle-look:hover:not(:disabled),
+.panel-side-toggle-look[data-open] {
+  background: var(--panel-side-toggle-hover, rgb(0 0 0 / 0.06));
+}
+
+.panel-side-toggle-look:focus-visible {
+  outline: 2px solid var(--panel-side-toggle-focus, #2563eb);
+  outline-offset: 1px;
+}
+
+.panel-side-toggle-look:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.panel-side-icon {
+  flex: none;
+}

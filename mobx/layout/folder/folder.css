@@ -53,6 +53,10 @@
 
 .folder-header-cell {
   position: relative;
+  /* its words in the middle of its height, whatever height a host gives the
+     header (a header of a fixed height, as high as a row) */
+  display: flex;
+  align-items: center;
   padding: 6px 8px;
   /* no overflow: hidden here: the resize handle extends beyond the cell right
      edge to cover both sides of the column border; text clipping is done by
@@ -71,6 +75,9 @@
 }
 
 .folder-header-content {
+  /* the whole width of the cell, so its text-align (the align of the column) holds */
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

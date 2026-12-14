@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import MenuDropDown from '../menu/MenuDropDown.jsx';
 import './ButtonWithDropDown.css';
@@ -48,6 +48,23 @@ const ButtonWithDropDown = ({
       x: menuAlign === 'right' ? rect.right - minWidth : rect.left,
       y: rect.bottom + 2,
     });
+  }, [menuAlign, minWidth]);
+
+  // the button is the anchor of the menu: it opens under the button, above it (never over it) where it
+  // does not fit below, and stays with it while what holds it scrolls (MenuCore)
+  const menuAnchor = useMemo(() => {
+    const rectGet = () => rootRef.current?.getBoundingClientRect() ?? null;
+    return {
+      getRect: rectGet,
+      get offsetX() {
+        const rect = rectGet();
+        return rect && menuAlign === 'right' ? rect.width - minWidth : 0;
+      },
+      get offsetY() {
+        const rect = rectGet();
+        return rect ? rect.height + 2 : 0;
+      },
+    };
   }, [menuAlign, minWidth]);
 
   const openSet = (isOpenNext) => {
@@ -101,6 +118,7 @@ const ButtonWithDropDown = ({
         }}
         config={{
           posOpen: menuPosOpen,
+          anchor: menuAnchor,
           minWidth,
           className: menuClassName,
           itemClassName: config?.itemClassName,

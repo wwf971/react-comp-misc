@@ -95,6 +95,7 @@ export { default as TabPanelDeferred } from "./layout/tab/TabPanelDeferred.jsx";
 
 export { default as Login } from "./component/auth/Login.jsx";
 export { default as AuthStatusButton } from "./component/auth/AuthStatusButton.jsx";
+export { default as AccountMenu, accountInitialGet } from "./component/auth/AccountMenu.jsx";
 export { default as createAuthStore } from "./component/auth/createAuthStore.js";
 export { default as MessageBar } from "./component/message-bar/MessageBar.jsx";
 
@@ -123,6 +124,10 @@ export { default as SearchableValueComp } from "./component/value/SearchableValu
 export { createValueCompOnEvent } from "./component/value/valueCompEvent.js";
 export { default as PanelToggle } from "./layout/panel/PanelToggle.jsx";
 export { default as PanelDual } from "./layout/panel/PanelDual.jsx";
+export { default as PanelSide, PanelSideContext, usePanelSide } from "./layout/panel/PanelSide.jsx";
+export { default as PanelSideToggle, PanelSideIcon } from "./layout/panel/PanelSideToggle.jsx";
+export { createPanelSideStore } from "./layout/panel/panelSideStore.js";
+export { PANEL_SIDE_NARROW_WIDTH_DEFAULT, panelSideIsNarrowGet, panelSideSwipeIsClose } from "./layout/panel/panelSideRule.js";
 export { default as PanelText } from "./layout/panel/panel-text/PanelText.jsx";
 export { default as PanelPopup } from "./component/popup/PanelPopup.jsx";
 
@@ -157,6 +162,8 @@ export { default as EndpointCard } from "./database/EndpointCard.jsx";
 export { default as BoolSlider } from "./component/button/BoolSlider.jsx";
 export { default as NumValue } from "./component/button/NumValue.jsx";
 export { default as SegmentedControl } from "./component/button/SegmentedControl.jsx";
+export { default as CopyButton } from "./component/button/CopyButton.jsx";
+export { default as BentoGrid, BentoItem } from "./layout/bento/BentoGrid.jsx";
 export { default as ColorPicker } from "./app/color-picker/ColorPicker.jsx";
 export { default as ColorPickerStore, createColorPickerStore, colorPickerModeOptions, swatchGridDefault } from "./app/color-picker/colorPickerStore.js";
 export { default as PropEditor } from "./app/prop-editor/PropEditor.jsx";

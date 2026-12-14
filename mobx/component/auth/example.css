@@ -2,3 +2,20 @@
   width: 100%;
   max-width: 420px;
 }
+
+/* a bar of an app, to see AccountMenu where it usually stands */
+.auth-account-demo-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+  padding: 6px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.auth-account-demo-title {
+  flex: 1 1 auto;
+  font-weight: 600;
+}

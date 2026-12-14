@@ -1,0 +1,80 @@
+.panel-side-demo-frame {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  height: 320px;
+  overflow: hidden;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.panel-side-demo-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-bottom: 1px solid #e4e4e4;
+}
+
+.panel-side-demo-bar-title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-side-demo-body {
+  flex: 1 1 0;
+  padding: 10px;
+}
+
+.panel-side-demo-body[data-narrow] {
+  --panel-side-drawer-padding: 10px;
+}
+
+.panel-side-demo-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.panel-side-demo-row {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-side-demo-row:hover {
+  background: #f2f2f2;
+}
+
+.panel-side-demo-row[data-chosen] {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.panel-side-demo-main {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 4px 10px;
+  overflow-y: auto;
+}
+
+.panel-side-demo-muted {
+  color: #888;
+}

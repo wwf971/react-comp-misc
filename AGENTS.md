@@ -23,6 +23,7 @@ The components here exist so that other projects do not build them again. **An a
 | --- | --- | --- |
 | a table or a list of items, its columns resized and moved, its head on top while its rows scroll | `FolderView` (`config.bodyHeight`, `compBodyByColId`, `colWidthById` + `colResize`, `colsOrder` + `colReorder`, `selectionMode`) | [comp_folder_useage.md](mobx/layout/folder/comp_folder_useage.md), [folder.md](mobx/layout/folder/folder.md) |
 | a tree; a side list | `TreeView`, `ItemTree`; `ItemList` | [comp_treeview_useage.md](mobx/layout/tree/comp_treeview_useage.md) |
+| a side panel beside a main area that becomes a drawer over it where there is no room (a phone), and the button opening it | `PanelSide`, `PanelSideToggle`, `createPanelSideStore` | [comp_panel_side.md](mobx/layout/panel/comp_panel_side.md) |
 | tabs | `TabsOnTop`, `TabPanelDeferred` | [comp_tab.md](mobx/layout/tab/comp_tab.md) |
 | a menu: a right click, a drop-down | `Menu`, `MenuContext`, `MenuDropDown` | [comp_menu.md](mobx/component/menu/comp_menu.md) |
 | a choice among a few | `SegmentedControl` | |
@@ -30,10 +31,12 @@ The components here exist so that other projects do not build them again. **An a
 | key and value pairs | `KeyValues`, `MetadataKeyValues` | |
 | json shown or edited | `JsonComp`, `JsonCompMobx` | [json-mobx.md](mobx/layout/json-mobx/json-mobx.md) |
 | a row wider than its place, moved by the wheel; a toolbar of groups | `ScrollHorizontal`; `Toolbar` | |
+| boxes of different sizes fitted together in columns, stacked on a narrow width (a bento grid) | `BentoGrid`, `BentoItem` | [comp_bento_grid.md](mobx/layout/bento/comp_bento_grid.md) |
+| a button copying a text, saying for a moment that it did | `CopyButton` | the head of `mobx/component/button/CopyButton.jsx` |
 | the label of a band of a scrolled list | `LaneLabel`, `useLaneLabelFollow` | the header comments of `mobx/layout/lane-label/` |
 | a value edited in place, a number, a color, a date | `EditableValueComp`, `NumValue`, `ColorPicker`, `DateSelector` | |
 | a timeline | `TimelineLinear`, `TimelineEvent` | [comp_timeline_event.md](mobx/component/timeline-event/comp_timeline_event.md) |
-| sign-in | `Login`, `AuthStatusButton`, `createAuthStore` | [comp_auth.md](mobx/component/auth/comp_auth.md) |
+| sign-in; who is signed in, as one control (the account's dropdown, or Sign in) | `Login`, `createAuthStore`; `AccountMenu` (`AuthStatusButton` is it for the token flow of `createAuthStore`) | [comp_auth.md](mobx/component/auth/comp_auth.md) |
 | icons | the icons exported here (`UpIcon`, `CrossIcon`, …) | |
 
 In a react-doc page, some pieces are the page's own and are taken from `@wwf971/react-doc` instead: the dialog of a component (`PanelPopup` of react-doc, the page's panel contract), a popover under a control (`AnchoredPopover`), the buttons beside a thing edited in place (`EditButtonGroup`), a value typed in place (the cell edit layer); and a path bar over the places of a tree of paths is the path-based view of react-doc's package cloud-dev-vis (`PathNavBar`). React-doc's `AGENTS.md` lists them ("Reuse before building").
@@ -63,12 +66,13 @@ A component with behavior that is easy to get wrong has documents in its own fol
 | --- | --- | --- |
 | `ConfigPanel` and its variants (`mobx/app/config-panel/`) | [comp_config.md](mobx/app/config-panel/comp_config.md) | [comp_config_useage.md](mobx/app/config-panel/comp_config_useage.md) |
 | `PropEditor` (`mobx/app/prop-editor/`) | [comp_prop_editor.md](mobx/app/prop-editor/comp_prop_editor.md): controls before a title, alignment of key and value cells | |
-| `Login`, `AuthStatusButton`, `createAuthStore` (`mobx/component/auth/`) | [comp_auth.md](mobx/component/auth/comp_auth.md) | |
+| `Login`, `AccountMenu`, `AuthStatusButton`, `createAuthStore` (`mobx/component/auth/`) | [comp_auth.md](mobx/component/auth/comp_auth.md) | |
 | `Menu` (`mobx/component/menu/`) | [comp_menu.md](mobx/component/menu/comp_menu.md): right click while a menu is open, scrolling while open | |
 | `TimelineEvent` (`mobx/component/timeline-event/`) | [comp_timeline_event.md](mobx/component/timeline-event/comp_timeline_event.md) | |
 | `FolderView` (`mobx/layout/folder/`) | [comp_folder.md](mobx/layout/folder/comp_folder.md): selection order, column resize; [folder.md](mobx/layout/folder/folder.md): props and events | [comp_folder_useage.md](mobx/layout/folder/comp_folder_useage.md) |
 | `JsonCompMobx` (`mobx/layout/json-mobx/`) | [json-mobx.md](mobx/layout/json-mobx/json-mobx.md), [json-mobx-drag.md](mobx/layout/json-mobx/json-mobx-drag.md) (drag move) | |
 | `TabsOnTop`, `TabPanelDeferred` (`mobx/layout/tab/`) | [comp_tab.md](mobx/layout/tab/comp_tab.md) | |
+| `PanelSide`, `PanelSideToggle` (`mobx/layout/panel/`) | [comp_panel_side.md](mobx/layout/panel/comp_panel_side.md): narrow by its own width, opening and closing, focus, controlled or not, its variables | |
 | `TreeView` (`mobx/layout/tree/`), and `ItemTree` built on it (`mobx/app/side-list/`) | [comp_treeview.md](mobx/layout/tree/comp_treeview.md): drag to move | [comp_treeview_useage.md](mobx/layout/tree/comp_treeview_useage.md): the related components, context menu, expand and collapse, scrolling |
 | `LaneLabel`, `useLaneLabelFollow` (`mobx/layout/lane-label/`) | no document: the header comments of `laneLabelPlacement.js` (the rules) and `laneLabelFollow.js` (what the follower writes, the contract of a lane) | the header comment of `LaneLabel.jsx` |
 

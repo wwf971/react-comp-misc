@@ -3,6 +3,8 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import Login from './Login.jsx';
 import AuthStatusButton from './AuthStatusButton.jsx';
+import AccountMenu from './AccountMenu.jsx';
+import SegmentedControl from '../button/SegmentedControl.jsx';
 import {
   DemoPanel,
   Example,
@@ -146,6 +148,69 @@ function createLoginDemoStore() {
   return observableStore;
 }
 
+
+// the state AccountMenu is drawn from in the demo: who is signed in, and what was last chosen
+function createAccountDemoStore() {
+  return makeAutoObservable({
+    status: 'signedIn',
+    name: 'alice',
+    detail: 'alice@example.com',
+    eventText: '',
+    statusSet(status) { this.status = status; },
+    eventTell(text) { this.eventText = text; },
+  }, {}, { autoBind: true });
+}
+
+const ACCOUNT_STATUS_SEG_LIST = [
+  { value: 'signedIn', label: 'signed in' },
+  { value: 'signedOut', label: 'signed out' },
+  { value: 'expired', label: 'session ended' },
+  { value: 'loading', label: 'reading' },
+];
+
+const AccountMenuExample = observer(function AccountMenuExample() {
+  const store = useMemo(() => createAccountDemoStore(), []);
+  return (
+    <Example title="Who is signed in: AccountMenu">
+      <Explanation>
+        One control for the account: signed in, the initial and the name open a menu (who it is, the host's entries, Sign out);
+        nobody signed in, the same button signs in. A bar keeps its layout when somebody signs in or out.
+      </Explanation>
+      <Controls>
+        <ControlItem labelText="State:">
+          <SegmentedControl
+            data={{ valueSelected: store.status, segList: ACCOUNT_STATUS_SEG_LIST }}
+            config={{ widthModeSegment: 'auto' }}
+            onEvent={(eventType, eventData) => { if (eventType === 'valueSelectedChange') store.statusSet(eventData.valueSelected); }}
+          />
+        </ControlItem>
+      </Controls>
+      <CompDemoArea>
+        <div className="auth-account-demo-bar">
+          <span className="auth-account-demo-title">An app</span>
+          <AccountMenu
+            data={{
+              status: store.status,
+              name: store.name,
+              detail: store.detail,
+              itemList: [{ id: 'account', label: 'Account…' }, { id: 'help', label: 'Help' }],
+            }}
+            onEvent={(eventType, eventData) => {
+              if (eventType === 'openChange') return;
+              store.eventTell(eventType === 'itemClick' ? `itemClick: ${eventData.itemId}` : eventType);
+              if (eventType === 'signOut') store.statusSet('signedOut');
+              if (eventType === 'signIn') store.statusSet('signedIn');
+            }}
+          />
+        </div>
+      </CompDemoArea>
+      <MessageAndOutputs labelText="Last event:">
+        <span>{store.eventText || '—'}</span>
+      </MessageAndOutputs>
+    </Example>
+  );
+});
+
 const LoginExamplePanel = observer(function LoginExamplePanel({ store }) {
   const storeLocal = useMemo(() => (store ? null : createLoginDemoStore()), [store]);
   const storeUsed = store || storeLocal;
@@ -199,6 +264,7 @@ const LoginExamplePanel = observer(function LoginExamplePanel({ store }) {
           {storeUsed.message ? <span>{storeUsed.message}</span> : null}
         </MessageAndOutputs>
       </Example>
+      <AccountMenuExample />
     </DemoPanel>
   );
 });
@@ -206,7 +272,7 @@ const LoginExamplePanel = observer(function LoginExamplePanel({ store }) {
 export const authExamples = {
   Login: {
     component: Login,
-    description: 'Render-only login view driven by a MobX store',
+    description: 'Render-only login view driven by a MobX store; who is signed in (AccountMenu)',
     example: LoginExamplePanel,
   },
 };

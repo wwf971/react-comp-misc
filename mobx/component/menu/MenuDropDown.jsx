@@ -19,6 +19,7 @@ const MenuDropDown = ({
       }}
       config={{
         posOpen: config?.posOpen ?? { x: 0, y: 0 },
+        anchor: config?.anchor,
         minWidth: config?.minWidth ?? 130,
         className: `menu-dropdown-panel ${className}`.trim(),
         itemClassName: config?.itemClassName,

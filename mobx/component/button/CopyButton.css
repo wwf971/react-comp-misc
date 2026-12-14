@@ -1,0 +1,59 @@
+/* CopyButton: a button that copies a text and says for a moment that it did. Its look is the
+   host's (config.className: the host's button) where there is one; alone it is a small plain
+   button. Only what it says after a copy is its own: green and a check, or the tone of an error. */
+
+.copy-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  cursor: pointer;
+}
+
+.copy-button.is-plain {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid #d0d0d0;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #333333;
+  font-size: 12px;
+}
+
+.copy-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* its label keeps the width of the longest it says, so nothing beside it moves when it changes */
+.copy-button-label {
+  display: inline-grid;
+  text-align: left;
+}
+
+.copy-button-label > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.copy-button-label > span[data-shown] {
+  visibility: visible;
+}
+
+.copy-button[data-state="done"] {
+  color: #2e7d32;
+}
+
+.copy-button[data-state="fail"] {
+  color: #c62828;
+}
+
+.copy-button-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

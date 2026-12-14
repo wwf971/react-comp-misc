@@ -1,6 +1,6 @@
 # Auth Components
 
-This folder contains render components for sign in and auth status display, and a small shared auth store factory.
+This folder contains render components for sign in and for who is signed in, and a small shared auth store factory.
 
 The render components do not own login logic. They render from `data`, accept visual options from `config`, and send change requests upward. Apps can either provide their own store, or use `createAuthStore` to share the common token login flow.
 
@@ -24,16 +24,28 @@ Typical store behavior:
 3. If both are present, verify token and enter the app.
 4. If auto login is disabled, stay on login page and show the token mode.
 
+### AccountMenu
+
+`AccountMenu` is who is signed in, as one control: the account of a bar of an app, a console, a page. It is the general one; whatever the auth flow, a host draws who is signed in with it, never a word of the state, a name and a button side by side.
+
+```text
+signed in            [ (A) alice ⌄ ]     a click opens the menu: who it is (the name, a line under it),
+                                         the host's entries, Sign out
+nobody signed in     [ Sign in ]         the same button, the same size: a click signs in
+the session ended    [ Sign in again ]
+being read           [ Reading… ]        greyed out
+```
+
+- **The two states take the same place in the same shape**, so a bar does not move when somebody signs in or out.
+- **What is done to the account is the host's**: its entries (`itemList`, such as `Account…`) stand between who it is and Sign out; Sign out is always last, and can be left out (`isSignOutOffered: false`).
+- **The look is the button of `ButtonWithDropDown`** (the shadcn/ui Button port, outline) and its menu; a host with a look of its own gives its button class (`buttonClassName`), its menu class (`menuClassName`), and colors the initial by `--account-menu-accent` on its class (`className`). Entries and Sign out take words or a node of the host's look.
+
 ### AuthStatusButton
 
-`AuthStatusButton` renders the small auth status button usually placed at the right side of a header.
-
-It wraps `ButtonWithDropDown` and provides two standard actions:
+`AuthStatusButton` is `AccountMenu` for the token sign-in flow of `createAuthStore`, in that flow's words. Signed in, its menu has one entry of its own, then Sign out; signed out, its button goes to the sign-in page:
 
 - `go-login`: go to login page without deleting the saved token.
 - `sign-out`: run real sign out logic. Usually this also deletes the saved token.
-
-This keeps header auth UI consistent across services.
 
 ### createAuthStore
 
@@ -90,6 +102,19 @@ const authStore = createAuthStore({
 
 `isAutoLoginEnabled` controls the checkbox state. The component does not persist this value.
 
+### AccountMenu Data
+
+```js
+{
+  status: 'signedIn',            // signedIn | signedOut | expired | loading
+  name: 'alice',                 // as the person signs in: a user name, an email
+  detail: 'alice@example.com',   // a line under the name in the menu; optional
+  itemList: [{ id: 'account', label: 'Account…' }],   // the host's entries; isDisabled, title
+}
+```
+
+`config`: `signInLabel`, `signInAgainLabel`, `signOutLabel`, `loadingLabel`, `isSignOutOffered`, `isDisabled`, `title`, `minWidth`, `menuAlign` (`right` by default), `className`, `buttonClassName`, `menuClassName`, `itemClassName`.
+
 ### AuthStatusButton Data
 
 `AuthStatusButton` expects:
@@ -101,17 +126,7 @@ const authStore = createAuthStore({
 }
 ```
 
-The button label is:
-
-```text
-login: demo
-```
-
-When not logged in, the label is:
-
-```text
-login
-```
+Signed in, the button shows the initial and the name (`demo`); signed out, it reads `Sign in`.
 
 ## Events
 
@@ -141,6 +156,17 @@ if (type === 'set-auto-login-enabled') {
   store.setAutoLoginEnabled(params.isAutoLoginEnabled === true)
   return { code: 0 }
 }
+```
+
+### AccountMenu Events
+
+`AccountMenu` uses `onEvent(eventType, eventData)`:
+
+```text
+signIn                       the button of nobody signed in (or of a session that ended)
+signOut                      Sign out chosen
+itemClick { itemId, item }   an entry of the host's chosen
+openChange { isOpen }
 ```
 
 ### AuthStatusButton Events

@@ -32,6 +32,7 @@ import { colorPickerExamples } from '../app/color-picker/exampleColorPicker.jsx'
 import { propEditorExamples } from '../app/prop-editor/examplePropEditor.jsx';
 import { toolbarExamples } from '../layout/toolbar/exampleToolbar.jsx';
 import { laneLabelExamples } from '../layout/lane-label/exampleLaneLabel.jsx';
+import { bentoGridExamples } from '../layout/bento/exampleBentoGrid.jsx';
 import { mdxExamples } from '../component/mdx/exampleMdxRenderer.jsx';
 
 // Combine all examples into a single object
@@ -70,4 +71,5 @@ export const components = {
   ...mdxExamples,
   ...htmlExamples,
   ...demoLayoutExamples,
+  ...bentoGridExamples,
 };

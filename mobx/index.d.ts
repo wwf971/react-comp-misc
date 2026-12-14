@@ -106,6 +106,40 @@ export const TabPanelDeferred: ComponentType<any>;
 
 export const Login: ComponentType<any>;
 export const AuthStatusButton: ComponentType<any>;
+export type AccountMenuItem = {
+  id: string;
+  label?: ReactNode;
+  isDisabled?: boolean;
+  title?: string;
+  comp?: ComponentType<any>;
+  compProps?: Record<string, unknown>;
+};
+export type AccountMenuProps = {
+  data?: {
+    status?: 'signedIn' | 'signedOut' | 'expired' | 'loading';
+    name?: string;
+    detail?: string;
+    itemList?: AccountMenuItem[];
+  };
+  config?: {
+    signInLabel?: ReactNode;
+    signInAgainLabel?: ReactNode;
+    signOutLabel?: ReactNode;
+    loadingLabel?: ReactNode;
+    isSignOutOffered?: boolean;
+    isDisabled?: boolean;
+    title?: string;
+    minWidth?: number;
+    menuAlign?: 'left' | 'right';
+    className?: string;
+    buttonClassName?: string;
+    menuClassName?: string;
+    itemClassName?: string;
+  };
+  onEvent?: (eventType: 'signIn' | 'signOut' | 'itemClick' | 'openChange', eventData: any) => void;
+};
+export const AccountMenu: ComponentType<AccountMenuProps>;
+export function accountInitialGet(name: string): string;
 export function createAuthStore(config: {
   storageKey: string;
   autoLoginStorageKey?: string;
@@ -402,6 +436,75 @@ export function createValueCompOnEvent(handlers?: {
 }): ValueCompOnEvent;
 export const PanelToggle: ComponentType<any>;
 export const PanelDual: ComponentType<any>;
+export type PanelSideOpenReason = 'toggle' | 'backdrop' | 'escape' | 'swipe' | 'app' | 'narrow' | 'wide' | string;
+export type PanelSideOnEvent = (
+  eventType: 'openChange' | 'narrowChange',
+  eventData: { isOpen?: boolean; reason?: PanelSideOpenReason; isNarrow?: boolean; width?: number },
+) => unknown;
+export type PanelSideProps = {
+  data?: { isOpen?: boolean; sideId?: string };
+  config?: {
+    mode?: 'auto' | 'inline' | 'drawer';
+    narrowWidth?: number;
+    side?: 'start' | 'end';
+    sideWidth?: number | string;
+    drawerWidth?: number | string;
+    gap?: number | string;
+    sideLabel?: string;
+    sideId?: string;
+    isOpenDefault?: boolean;
+    isSwipeOff?: boolean;
+    isFocusReturnOff?: boolean;
+    className?: string;
+    sideClassName?: string;
+    mainClassName?: string;
+    style?: Record<string, unknown>;
+  };
+  compSide?: ReactNode;
+  children?: ReactNode;
+  onEvent?: PanelSideOnEvent;
+};
+export const PanelSide: ComponentType<PanelSideProps>;
+export type PanelSideContextValue = {
+  isNarrow: boolean;
+  isOpen: boolean;
+  sideId: string;
+  open: (reason?: PanelSideOpenReason) => void;
+  close: (reason?: PanelSideOpenReason) => void;
+  toggle: (reason?: PanelSideOpenReason) => void;
+};
+export const PanelSideContext: import('react').Context<PanelSideContextValue | null>;
+export function usePanelSide(): PanelSideContextValue | null;
+export type PanelSideToggleProps = {
+  data?: { isOpen?: boolean; isNarrow?: boolean; sideId?: string };
+  config?: {
+    labelOpen?: string;
+    labelClose?: string;
+    title?: string;
+    controlsId?: string;
+    isDisabled?: boolean;
+    className?: string;
+    buttonClassName?: string;
+  };
+  children?: ReactNode;
+  onEvent?: (eventType: 'openChange', eventData: { isOpen: boolean; reason: 'toggle' }) => unknown;
+};
+export const PanelSideToggle: ComponentType<PanelSideToggleProps>;
+export const PanelSideIcon: ComponentType<{ size?: number; className?: string }>;
+export type PanelSideStore = {
+  isOpen: boolean;
+  isNarrow: boolean;
+  readonly isDrawerOpen: boolean;
+  readonly sideId: string;
+  open: () => void;
+  close: () => void;
+  toggle: () => void;
+  handleEvent: (eventType: string, eventData?: Record<string, unknown>) => { code: number; message?: string };
+};
+export function createPanelSideStore(option?: { isOpen?: boolean; sideId?: string }): PanelSideStore;
+export const PANEL_SIDE_NARROW_WIDTH_DEFAULT: number;
+export function panelSideIsNarrowGet(option?: { width?: number; mode?: 'auto' | 'inline' | 'drawer'; narrowWidth?: number }): boolean;
+export function panelSideSwipeIsClose(option?: { dx?: number; dy?: number; side?: 'start' | 'end'; isRtl?: boolean; distanceMin?: number }): boolean;
 export type PanelTextLayout = {
   x?: number;
   y?: number;
@@ -508,6 +611,48 @@ export const MenuComp: ComponentType<MenuCompProps>;
 export const DatabaseSetup: ComponentType<any>;
 export const TableManage: ComponentType<any>;
 export const BoolSlider: ComponentType<any>;
+export type CopyButtonData = {
+  text?: string;
+};
+export type CopyButtonConfig = {
+  textGet?: () => Promise<string | null | undefined> | string | null | undefined;
+  label?: string;
+  labelDone?: string;
+  labelFail?: string;
+  isLabelShown?: boolean;
+  title?: string;
+  isDisabled?: boolean;
+  className?: string;
+  holdMs?: number;
+  iconSize?: number;
+};
+export type CopyButtonProps = {
+  data?: CopyButtonData;
+  config?: CopyButtonConfig;
+  onEvent?: (eventType: 'copyDone' | 'copyFail', eventData: { text?: string; message?: string }) => void;
+};
+export const CopyButton: ComponentType<CopyButtonProps>;
+export type BentoGridConfig = {
+  colWidth?: number;
+  gap?: number;
+  colCountMax?: number;
+  isColWidthFixed?: boolean;
+  align?: 'start' | 'center' | 'end';
+  rowHeight?: number;
+  isDense?: boolean;
+  isItemFill?: boolean;
+  className?: string;
+};
+export type BentoGridProps = {
+  config?: BentoGridConfig;
+  onEvent?: (eventType: 'colCountChange', eventData: { colCount: number }) => void;
+  children?: any;
+};
+export const BentoGrid: ComponentType<BentoGridProps>;
+/** a number, or by the columns there are: { [colCount]: span }, the span of the largest key not above them */
+export type BentoSpan = number | Record<number, number>;
+export type BentoItemProps = { colSpan?: BentoSpan; rowSpan?: BentoSpan; className?: string; children?: any };
+export const BentoItem: ComponentType<BentoItemProps>;
 export type NumValueData = {
   value?: number | string | null;
 };
@@ -1470,6 +1615,9 @@ export type MenuCompConfig = {
   isClickPropagationStopped?: boolean;
   isViewportYClamped?: boolean;
   isBackdropScrollPassThrough?: boolean;
+  // where the menu is mounted (the body when absent): the element shown in the top layer of the
+  // browser the menu was opened from, so that it stands over it
+  container?: Element | null;
 };
 
 export type MenuCompProps = {

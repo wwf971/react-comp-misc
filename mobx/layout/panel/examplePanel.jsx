@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import PanelToggle from './PanelToggle.jsx';
 import PanelDual from './PanelDual.jsx';
+import { ExamplePanelSide, ExamplePanelSideUncontrolled } from './examplePanelSide.jsx';
 import {
   DemoPanel,
   Example,
@@ -87,7 +88,7 @@ const PanelExamplesPanel = () => {
   return (
     <DemoPanel>
       <Explanation titleText="Panels">
-        Panel layout components including toggle and split layouts.
+        Panel layout components including toggle, split and side layouts.
       </Explanation>
       <ExampleGroup title="Panel types" store={storeGroup}>
         <Explanation>
@@ -98,6 +99,9 @@ const PanelExamplesPanel = () => {
             <li>
               <ExampleJumpLink data={{ exampleId: 'dual' }}>PanelDual</ExampleJumpLink> is a resizable split of two panes, vertical or horizontal.
             </li>
+            <li>
+              <ExampleJumpLink data={{ exampleId: 'side' }}>PanelSide</ExampleJumpLink> is a side beside a main area that becomes a drawer over it where its box is narrow, with its toggle; <ExampleJumpLink data={{ exampleId: 'side-own' }}>keeping its own state</ExampleJumpLink> or the host's.
+            </li>
           </ul>
         </Explanation>
         <Controls>
@@ -106,6 +110,8 @@ const PanelExamplesPanel = () => {
         <ExampleSwitcher>
           <ExamplePanelToggle exampleId="toggle" labelText="PanelToggle" />
           <ExamplePanelDual exampleId="dual" labelText="PanelDual" />
+          <ExamplePanelSide exampleId="side" labelText="PanelSide" />
+          <ExamplePanelSideUncontrolled exampleId="side-own" labelText="PanelSide, its own state" />
         </ExampleSwitcher>
       </ExampleGroup>
     </DemoPanel>
@@ -115,7 +121,7 @@ const PanelExamplesPanel = () => {
 export const panelExamples = {
   Panels: {
     component: PanelExamplesPanel,
-    description: 'Panel layout components including toggle and split layouts',
+    description: 'Panel layout components including toggle, split and side layouts',
     example: PanelExamplesPanel,
   },
 };
