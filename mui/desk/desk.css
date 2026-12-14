@@ -191,6 +191,18 @@
 	overscroll-behavior: contain;
 }
 
+/* the place shown with what stands at its right (DeskShell end): the place takes the rest of the row */
+.desk-kit-main-row {
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.desk-kit-main-row > .desk-kit-main {
+	flex: 1 1 0;
+}
+
 /* ---------- a place ---------- */
 .desk-kit-path {
 	margin-bottom: 14px;

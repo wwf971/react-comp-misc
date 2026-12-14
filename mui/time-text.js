@@ -21,3 +21,15 @@ export function timeNowText() {
   const abs = Math.abs(offset);
   return `${local}${offset >= 0 ? '+' : '-'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
 }
+
+// a moment given in ms since 1970 (a file's time), in the zone of this machine: 2026-12-13 14:05 +09
+// (isSecond: 14:05:09); '' for none
+export function timeOfMs(ms, { isSecond = false } = {}) {
+  if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return '';
+  const time = new Date(Number(ms));
+  const offset = -time.getTimezoneOffset();
+  const local = new Date(time.getTime() + offset * 60000).toISOString();
+  const abs = Math.abs(offset);
+  const zone = `${offset >= 0 ? '+' : '-'}${String(Math.floor(abs / 60)).padStart(2, '0')}${abs % 60 ? String(abs % 60).padStart(2, '0') : ''}`;
+  return `${local.slice(0, 10)} ${local.slice(11, isSecond ? 19 : 16)} ${zone}`;
+}

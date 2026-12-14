@@ -33,6 +33,8 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
+import FileUploadOutlined from '@mui/icons-material/FileUploadOutlined';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -158,6 +160,12 @@ const LARGE_HEIGHT = `calc(100% - ${DIALOG_TOP_LARGE * 2}px)`;
 export function DetailDialog(props) {
   return <FormDialog {...props} isDetail />;
 }
+
+// Export and Import, one pair in every app: what is written out for elsewhere points up, out of the tray;
+// what is taken in points down, into it. Any button, menu entry or dialog action exporting or importing
+// draws these, never another arrow
+export const ExportIcon = (props) => <FileUploadOutlined {...props} />;
+export const ImportIcon = (props) => <FileDownloadOutlined {...props} />;
 
 // the one mark of an example resource, the same wherever a
 // resource is named: small capitals in a dashed outline, as the badge of an icon node in a diagram
@@ -733,14 +741,21 @@ export const COMPACT_FIELD_SX = { '& .MuiInputBase-root': { fontSize: 13 } };
 //   label        what it finds, for a screen reader (default: the placeholder); clearLabel: the cross's
 //   fullWidth    false where it stands in a row of controls (the bar of a desk), which sizes it
 //   className    the caller's own rules (desk-kit-find: the field of a desk's bar)
-export function SearchField({ value, onChange, placeholder, label, clearLabel, className, fullWidth, sx, onKeyDown, inputRef, autoFocus }) {
+//   end          what stands at its end, before the cross: how the words are read, as small toggles
+//                (case, regular expressions), the caller's
+export function SearchField({ value, onChange, placeholder, label, clearLabel, className, fullWidth, sx, onKeyDown, inputRef, autoFocus, end = null }) {
   return (
     <TextField value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} autoFocus={autoFocus} inputRef={inputRef} className={className} fullWidth={fullWidth}
       sx={{ ...COMPACT_FIELD_SX, ...sx }}
       onKeyDown={(event) => { if (event.key === 'Escape' && value) { event.stopPropagation(); onChange(''); return; } onKeyDown?.(event); }}
       slotProps={{ htmlInput: { 'aria-label': label ?? placeholder },
         input: { startAdornment: <InputAdornment position="start" sx={{ mr: 0.75 }}><SearchOutlined sx={{ fontSize: 17, color: 'text.secondary' }} /></InputAdornment>,
-          endAdornment: value ? <InputAdornment position="end"><IconButton size="small" edge="end" aria-label={clearLabel ?? t('Clear')} onClick={() => onChange('')} sx={{ p: 0.25 }}><CloseOutlined sx={{ fontSize: 15 }} /></IconButton></InputAdornment> : null } }} />
+          endAdornment: value || end ? (
+            <InputAdornment position="end" sx={{ gap: 0.25 }}>
+              {value ? <IconButton size="small" aria-label={clearLabel ?? t('Clear')} onClick={() => onChange('')} sx={{ p: 0.25 }}><CloseOutlined sx={{ fontSize: 15 }} /></IconButton> : null}
+              {end}
+            </InputAdornment>
+          ) : null } }} />
   );
 }
 

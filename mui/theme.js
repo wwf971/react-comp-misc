@@ -10,11 +10,28 @@
 // Both carry CSS variables (var(--mui-palette-…)), which the parts use in their styles.
 import { useEffect, useState } from 'react';
 import { createTheme } from '@mui/material/styles';
+import { CJK_FONT_BY_LANGUAGE, cjkLanguageOf as cjkLanguageOfCode } from './font-cjk.js';
+
+export { CJK_FONT_BY_LANGUAGE, cjkLanguageOf } from './font-cjk.js';
 
 // the height of a field and of a small button, so they stand on one line wherever they meet
 export const CONTROL_HEIGHT = 32;
 
-const FONT = "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif";
+const FONT = `'Geist Variable', -apple-system, BlinkMacSystemFont, var(--kit-font-cjk, ${CJK_FONT_BY_LANGUAGE.ja}), sans-serif`;
+const LANG_BY_LANGUAGE = { ja: 'ja', zh: 'zh-CN', 'zh-Hant': 'zh-TW', ko: 'ko' };
+
+// the language shown (en, ja, zh, zh-TW, ko, …) said to the page: the lang of its root element (which
+// fonts the browser falls back to) and the fonts of its Chinese and Japanese characters first
+// (README.md#the-language-shown). Called by an app at its start and whenever its language changes.
+export function themeLanguageSet(language) {
+  if (typeof document === 'undefined') return;
+  const code = String(language ?? '').trim().toLowerCase();
+  const id = cjkLanguageOfCode(code);
+  const root = document.documentElement;
+  root.lang = LANG_BY_LANGUAGE[id] ?? (code || 'en');
+  if (id) root.style.setProperty('--kit-font-cjk', CJK_FONT_BY_LANGUAGE[id]);
+  else root.style.removeProperty('--kit-font-cjk');
+}
 
 const PALETTE_BY_MODE = {
   light: {

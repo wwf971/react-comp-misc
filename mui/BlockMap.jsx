@@ -12,8 +12,9 @@
 //                          | pulse (at work now)
 //   sectionList   [{ id, label?, groupList: [{ id, label, note?, blockList }] }]: groups of blocks,
 //                 under a heading where there are several sections
-//   a block       { id, state, title?, fieldList?: [{ label, value }] }: what is said of it when the
-//                 pointer is on it
+//   a block       { id, state, title?, fieldList?: [{ label, value }], mark? }: fieldList, what is said
+//                 of it when the pointer is on it; mark, a short text drawn in it (one or two characters:
+//                 the worker on a task going), where blocks are large enough to hold it (14 px)
 //   onBlockClick  (block, group): a block that can be opened shows a pointer
 //
 // **As a table** (columnTitle: { name, status, block }): a row a group, under a heading row, a line between
@@ -43,14 +44,23 @@ import { blockCountOf, blockSideOf } from './block-map-data.js';
 
 const TONE = { slate: '#64748b', blue: '#2563eb', green: '#16a34a', teal: '#0d9488', amber: '#d97706', red: '#dc2626', violet: '#7c3aed' };
 
+// the look of a state, and the color of a mark drawn on it: white on what is filled, the tone on what is not.
+// What is at work now (pulse) is filled and sends out a ring, so a mark on it stays as readable as on any other
 const lookStyle = (tone, look) => {
   const color = TONE[tone] ?? TONE.slate;
-  if (look === 'outline') return { border: `1px solid color-mix(in srgb, ${color} 38%, transparent)`, background: 'transparent' };
-  if (look === 'soft') return { border: `1px solid color-mix(in srgb, ${color} 45%, transparent)`, background: `color-mix(in srgb, ${color} 20%, transparent)` };
-  if (look === 'stripe') return { border: `1px solid ${color}`, background: `repeating-linear-gradient(135deg, ${color} 0 2.5px, color-mix(in srgb, ${color} 22%, transparent) 2.5px 5px)` };
-  if (look === 'pulse') return { border: `1px solid ${color}`, background: color, animation: 'kit-block-pulse 1.1s ease-in-out infinite' };
-  return { border: `1px solid ${color}`, background: color };
+  const onFill = { color: '#ffffff', textShadow: '0 0 2px rgba(0, 0, 0, 0.45)' };
+  if (look === 'outline') return { border: `1px solid color-mix(in srgb, ${color} 38%, transparent)`, background: 'transparent', color };
+  if (look === 'soft') return { border: `1px solid color-mix(in srgb, ${color} 45%, transparent)`, background: `color-mix(in srgb, ${color} 20%, transparent)`, color };
+  if (look === 'stripe') return { border: `1px solid ${color}`, background: `repeating-linear-gradient(135deg, ${color} 0 2.5px, color-mix(in srgb, ${color} 22%, transparent) 2.5px 5px)`, ...onFill };
+  if (look === 'pulse') return { border: `1px solid ${color}`, background: color, '--kit-block-tone': color, animation: 'kit-block-pulse 1.4s ease-out infinite', ...onFill };
+  return { border: `1px solid ${color}`, background: color, ...onFill };
 };
+
+// a block, and its mark where the block is large enough for it
+const MARK_SIDE_MIN = 14;
+function Block({ group, block, side }) {
+  return <div data-block={`${group.id}\t${block.id}`} data-state={block.state}>{block.mark !== undefined && block.mark !== null && block.mark !== '' && side >= MARK_SIDE_MIN ? block.mark : null}</div>;
+}
 
 // the status of a group, in a table: a word in the tone of its state, then its numbers, a part a tone
 function StatusCell({ group }) {
@@ -108,8 +118,10 @@ export function BlockMap({ stateList, sectionList, onBlockClick, columnTitle }) 
       onMouseOver={(event) => { const hit = found(event); setHover(hit?.block ? hit : null); }}
       onMouseLeave={() => setHover(null)}
       onClick={onBlockClick ? (event) => { const hit = found(event); if (hit?.block) onBlockClick(hit.block, hit.group); } : undefined}
-      sx={{ '@keyframes kit-block-pulse': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.35 } }, '@media (prefers-reduced-motion: reduce)': { '& [data-block]': { animation: 'none !important' } },
-        '& [data-block]': { width: side, height: side, borderRadius: side > 9 ? '3px' : '2px', boxSizing: 'border-box', flex: 'none', cursor: onBlockClick ? 'pointer' : 'default' },
+      sx={{ '@keyframes kit-block-pulse': { '0%': { boxShadow: '0 0 0 0 color-mix(in srgb, var(--kit-block-tone) 65%, transparent)' }, '100%': { boxShadow: '0 0 0 4px transparent' } },
+        '@media (prefers-reduced-motion: reduce)': { '& [data-block]': { animation: 'none !important' } },
+        '& [data-block]': { width: side, height: side, borderRadius: side > 9 ? '3px' : '2px', boxSizing: 'border-box', flex: 'none', cursor: onBlockClick ? 'pointer' : 'default',
+          display: 'grid', placeItems: 'center', overflow: 'hidden', fontSize: 9, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', userSelect: 'none' },
         '& [data-block]:hover': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 1 }, ...stateSx }}>
       <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, mb: 1.5 }}>
         {stateList.filter((state) => countByState[state.id]).map((state) => (
@@ -142,7 +154,7 @@ export function BlockMap({ stateList, sectionList, onBlockClick, columnTitle }) 
                     <Box role="cell" sx={TABLE_CELL_SX}><StatusCell group={group} /></Box>
                     <Box role="cell" sx={{ ...TABLE_CELL_SX, display: 'flex', flexWrap: 'wrap', gap: side > 9 ? '3px' : '2px', alignContent: 'flex-start', pr: 0, pt: `${6 + Math.max(0, (16 - side) / 2)}px` }}>
                       {group.blockText ? <Typography variant="caption" color="text.secondary" sx={{ lineHeight: `${Math.max(side, 16)}px` }}>{t(group.blockText)}</Typography>
-                        : group.blockList.map((block) => <div key={block.id} data-block={`${group.id}\t${block.id}`} data-state={block.state} />)}
+                        : group.blockList.map((block) => <Block key={block.id} group={group} block={block} side={side} />)}
                       {!group.blockText && group.blockList.length === 0 && <Typography variant="caption" color="text.disabled" sx={{ lineHeight: `${Math.max(side, 16)}px` }}>{t(group.emptyText ?? 'not started')}</Typography>}
                     </Box>
                   </Box>
@@ -157,7 +169,7 @@ export function BlockMap({ stateList, sectionList, onBlockClick, columnTitle }) 
                     {group.note && <Typography noWrap variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.3 }}>{group.note}</Typography>}
                   </Box>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: side > 9 ? '3px' : '2px', alignContent: 'flex-start', minHeight: side, pt: `${Math.max(0, (16 - side) / 2)}px` }}>
-                    {group.blockList.map((block) => <div key={block.id} data-block={`${group.id}\t${block.id}`} data-state={block.state} />)}
+                    {group.blockList.map((block) => <Block key={block.id} group={group} block={block} side={side} />)}
                     {group.blockList.length === 0 && <Typography variant="caption" color="text.disabled" sx={{ lineHeight: `${side}px` }}>{t(group.emptyText ?? 'not started')}</Typography>}
                   </Box>
                 </Box>
