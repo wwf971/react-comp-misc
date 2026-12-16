@@ -84,6 +84,8 @@ export const JA_COMPONENTS = {
   'The two are the same.': '2 つは同じです。',
   'Spacing alone: the same words': '空白だけの違い：文字は同じ',
   'An empty line': '空行',
+  'The version before': '変更前',
+  'The version after': '変更後',
   // a name typed in its place (RenameField: a row of TreeView, a tab of TabStrip)
   Name: '名前',
   // the chrome of a window: the tabs of what is open (TabStrip), a key chosen by pressing it (HotkeyField)

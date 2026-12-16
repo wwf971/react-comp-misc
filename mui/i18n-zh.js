@@ -84,6 +84,8 @@ export const ZH_COMPONENTS = {
   'The two are the same.': '两者相同。',
   'Spacing alone: the same words': '仅空白不同：文字相同',
   'An empty line': '空行',
+  'The version before': '修改前',
+  'The version after': '修改后',
   // a name typed in its place (RenameField: a row of TreeView, a tab of TabStrip)
   Name: '名称',
   // the chrome of a window: the tabs of what is open (TabStrip), a key chosen by pressing it (HotkeyField)
