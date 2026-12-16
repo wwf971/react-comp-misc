@@ -14,9 +14,13 @@
 //   end        what stands at the right end of the line (the caller's)
 //
 // It behaves as the menu bar of a desktop program: a press opens a menu, and while one is open the
-// pointer moving over another name opens that one; Escape or a press elsewhere closes it; the arrows
-// go along the names and into a menu. An entry greyed out says why under the pointer (disabledWhy).
-// A press on the bar never takes the focus from what was typed in.
+// pointer moving over another name opens that one; Escape or a press anywhere else closes it (the bar's
+// empty room and what stands after the names or at the end included), and so does leaving the window;
+// the arrows go along the names and into a menu. An entry greyed out says why under the pointer
+// (disabledWhy). A press on the bar never takes the focus from what was typed in.
+//
+// A press the page never sees (on the frame of its window: the title bar, its buttons) is said by the
+// caller: menuAllClose() closes every menu open (of the bar, at the pointer, of a BookmarkBar folder).
 import { useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -31,14 +35,38 @@ import Popper from '@mui/material/Popper';
 import Typography from '@mui/material/Typography';
 import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
+import { pointMenuRightClick } from './menu-point.js';
 
 export const MENU_BAR_HEIGHT = 28;
+
+// every menu open now, by what closes it: closed when the window is left (another program taken), as a
+// desktop program's menu is, and when the caller says a press fell where the page does not see it
+const menuCloseSet = new Set();
+
+export function menuAllClose() {
+  for (const close of [...menuCloseSet]) close();
+}
+
+function useClosedWithWindow(close) {
+  const closeNow = useRef(close);
+  closeNow.current = close;
+  useEffect(() => {
+    const closeOne = () => closeNow.current?.();
+    menuCloseSet.add(closeOne);
+    window.addEventListener('blur', closeOne);
+    return () => {
+      menuCloseSet.delete(closeOne);
+      window.removeEventListener('blur', closeOne);
+    };
+  }, []);
+}
 
 // the entries of one menu; an entry holding a menu opens it at its right while the pointer is on it.
 // Exported for a menu of the same entries opened elsewhere (a folder of BookmarkBar)
 export function MenuPanel({ itemList, onDone, isFocusTaken = true }) {
   const [subId, subIdSet] = useState('');
   const subAnchor = useRef(null);
+  useClosedWithWindow(onDone);
   const hasMark = itemList.some((item) => item.Icon || item.isChecked !== undefined);
   return (
     <MenuList dense autoFocusItem={isFocusTaken} sx={{ py: 0.5, minWidth: 180, outline: 'none' }}>
@@ -96,6 +124,14 @@ export function MenuBar({ menuList = [], label, after = null, end = null, height
   return (
     <ClickAwayListener onClickAway={() => { if (openId) close(); }} mouseEvent="onMouseDown">
       <Box role="menubar" aria-label={label} sx={{ display: 'flex', alignItems: 'stretch', height, flex: 'none', minWidth: 0, px: 0.5, userSelect: 'none', ...sx }}
+        onMouseDown={(event) => {
+          // a press on the bar off the names (its empty room, what stands after them or at the end) is a
+          // press elsewhere; one on its empty room keeps the focus where it was. A press in the open menu
+          // comes here through the portal, from outside the bar: left alone
+          if (!event.currentTarget.contains(event.target) || event.target.closest('[data-menu-name]')) return;
+          if (event.target === event.currentTarget) event.preventDefault();
+          if (openId) close();
+        }}
         onKeyDown={(event) => {
           if (!openId) return;
           if (event.key === 'Escape') { close(); buttonById.current[openId]?.focus(); }
@@ -104,7 +140,7 @@ export function MenuBar({ menuList = [], label, after = null, end = null, height
         }}>
         {menuList.map((menu) => (
           <ButtonBase key={menu.id} ref={(element) => { buttonById.current[menu.id] = element; }} role="menuitem" aria-haspopup="menu" aria-expanded={openId === menu.id}
-            disableRipple
+            data-menu-name="" disableRipple
             onMouseDown={(event) => { event.preventDefault(); openIdSet(openId === menu.id ? '' : menu.id); }}
             onMouseEnter={() => { if (openId && openId !== menu.id) openIdSet(menu.id); }}
             onKeyDown={(event) => { if (!openId && (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown')) { event.preventDefault(); openIdSet(menu.id); } }}
@@ -129,13 +165,15 @@ export function MenuBar({ menuList = [], label, after = null, end = null, height
 
 // the menu of something at the pointer (a right click on a row, a chip, the empty room): the entries
 // of a menu of the bar (MenuPanel: a command, a menu under it, a line; a greyed entry says why), opened
-// where the button was pressed, closed by a press elsewhere, Escape or a command chosen.
+// where the button was pressed, closed by a press elsewhere, Escape or a command chosen. A right click
+// elsewhere while it is open closes it and opens the menu of what the pointer is on then (menu-point.js:
+// one menu at a time).
 //   <PointMenu at={{ x, y } | null} itemList onClose label? />
 export function PointMenu({ at, itemList, onClose, label }) {
   return (
     <Popover open={Boolean(at)} onClose={onClose} anchorReference="anchorPosition" anchorPosition={at ? { top: at.y, left: at.x } : undefined}
       transitionDuration={0} slotProps={{ paper: { variant: 'outlined', sx: { boxShadow: 3 }, 'aria-label': label } }}
-      onContextMenu={(event) => { event.preventDefault(); onClose(); }}>
+      onContextMenu={(event) => pointMenuRightClick(event, onClose)}>
       {at ? <MenuPanel itemList={itemList} onDone={onClose} /> : null}
     </Popover>
   );

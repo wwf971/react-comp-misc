@@ -18,3 +18,5 @@ export { DeskIconGrid } from './DeskIconGrid.jsx';
 export { DeskNameField, deskNameEventStop, deskTitleMenuOpen, useDeskNameFocus } from './DeskName.jsx';
 export { deskDropPropsGet } from './desk-drop.js';
 export { deskSpaceContextMenu, deskSpaceIs } from './desk-space.js';
+// a menu opened at a point, one at a time on the page (../README.md#one-menu-at-a-time)
+export { eventIsOwn, pointMenuProps, pointMenuRightClick } from '../menu-point.js';

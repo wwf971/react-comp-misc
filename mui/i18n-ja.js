@@ -7,6 +7,11 @@ export const JA_COMPONENTS = {
   List: '一覧',
   'Each as an icon': 'それぞれをアイコンで表示',
   'One a row, in columns': '1件1行、列に分けて表示',
+  // read or changed where it is shown (PageModeSwitch: editModeListOf)
+  View: '表示',
+  Edit: '編集',
+  'Read: nothing is changed': '閲覧：何も変更されません',
+  'Change things: make, rename, move, remove': '変更：作成、名前の変更、移動、削除',
   // a questionnaire, one question a step (StepDialog)
   Next: '次へ',
   'Steps': 'ステップ',
@@ -79,6 +84,8 @@ export const JA_COMPONENTS = {
   'The two are the same.': '2 つは同じです。',
   'Spacing alone: the same words': '空白だけの違い：文字は同じ',
   'An empty line': '空行',
+  // a name typed in its place (RenameField: a row of TreeView, a tab of TabStrip)
+  Name: '名前',
   // the chrome of a window: the tabs of what is open (TabStrip), a key chosen by pressing it (HotkeyField)
   'Scroll left': '左へスクロール',
   'Scroll right': '右へスクロール',

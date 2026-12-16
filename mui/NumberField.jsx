@@ -20,18 +20,20 @@ import { NUMBER_DRAG_THRESHOLD, numberBaseOf, numberDragValue, numberNormalize, 
 //                          puts it back (and does not close the dialog around it)
 //   − and +                a step down or up; ArrowDown / ArrowUp too while typing (Shift: ten)
 //   Tab into it            typed, as a click
-// It keeps its step (its decimals) and its bounds, whatever is typed or dragged. A field that may be
+// It keeps its step (its decimals) and its bounds, whatever is typed or dragged; or, given a precision
+// finer than its step, what is typed is kept on that, the step being what − + and a drag move by. A field that may be
 // left empty (isEmptyAllowed: it then takes a default, shown in grey as its placeholder) is emptied
 // by typing nothing; a step or a drag from empty starts at that default.
 //
 //   value            a number, or '' (empty); a text of a number is read as one
 //   onChange(next)   a number, or '' when emptied; told only when it changes
 //   min, max, step   its bounds and its step (1 when absent)
+//   precision        given: the value is kept on it, not on the step (0.01: two decimals), and shown so
 //   disabledWhy      what keeps it from being changed, while disabled (a
 //                    control that cannot be used says why), under the pointer (WhyDisabled)
 //   placeholder, isEmptyAllowed, label, helperText, disabled, error, size, sx, ariaLabel   as a TextField
-export function NumberField({ value, onChange, min, max, step = 1, placeholder, isEmptyAllowed = false, label, helperText, disabled = false, disabledWhy, error, size, sx, ariaLabel }) {
-  const option = { min, max, step };
+export function NumberField({ value, onChange, min, max, step = 1, precision, placeholder, isEmptyAllowed = false, label, helperText, disabled = false, disabledWhy, error, size, sx, ariaLabel }) {
+  const option = { min, max, step, precision };
   const isEmpty = value === '' || value === null || value === undefined;
   const valueNum = isEmpty ? null : Number(value);
   // the text being typed (null: not typing), the value a drag has reached (null: no drag)
@@ -48,7 +50,7 @@ export function NumberField({ value, onChange, min, max, step = 1, placeholder, 
   // by focusing its input) is not a click on the value
   const dragEndedRef = useRef(false);
   const base = numberBaseOf(valueNum, placeholder, min);
-  const shown = typed ?? (dragValue !== null ? String(dragValue) : isEmpty ? '' : String(valueNum));
+  const shown = typed ?? (dragValue !== null ? String(dragValue) : isEmpty ? '' : String(precision ? numberNormalize(valueNum, { step: precision }) : valueNum));
 
   const emit = (next) => {
     if (next === '' ? isEmpty : next === valueNum) return;

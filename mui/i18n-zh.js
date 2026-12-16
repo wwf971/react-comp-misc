@@ -7,6 +7,11 @@ export const ZH_COMPONENTS = {
   List: '列表',
   'Each as an icon': '每项显示为图标',
   'One a row, in columns': '每项一行，分列显示',
+  // read or changed where it is shown (PageModeSwitch: editModeListOf)
+  View: '查看',
+  Edit: '编辑',
+  'Read: nothing is changed': '只读：不做任何更改',
+  'Change things: make, rename, move, remove': '更改：新建、重命名、移动、删除',
   // a questionnaire, one question a step (StepDialog)
   Next: '下一步',
   'Steps': '步骤',
@@ -79,6 +84,8 @@ export const ZH_COMPONENTS = {
   'The two are the same.': '两者相同。',
   'Spacing alone: the same words': '仅空白不同：文字相同',
   'An empty line': '空行',
+  // a name typed in its place (RenameField: a row of TreeView, a tab of TabStrip)
+  Name: '名称',
   // the chrome of a window: the tabs of what is open (TabStrip), a key chosen by pressing it (HotkeyField)
   'Scroll left': '向左滚动',
   'Scroll right': '向右滚动',

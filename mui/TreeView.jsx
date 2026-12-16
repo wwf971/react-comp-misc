@@ -70,7 +70,9 @@
 //                   new thing). A tree a person adds to has it: making something needs no row to start from
 //   onMenu(item, { x, y })   given: the caller draws the menus itself (one menu of a thing wherever the app
 //                   shows it), asked by a right click on a row, its ⋯, and a right click on the empty space
-//                   (item null); the tree then draws none, and Rename is asked back by renameAskId
+//                   (item null); the tree then draws none, and Rename is asked back by renameAskId.
+//                   hasMenuOf(item): which of them have a menu then (item null: the empty space; all of
+//                   them without it): a row without one has no ⋯, and the right button is the browser's
 //   menuClassName   a class of the paper of its own menus (the look of the menus of the app around it)
 //   onRename(item, name)   given: a name is changed in its place (F2, or Rename of the menu): Enter
 //                   or leaving the field says the new name, Escape gives it up. canRename(item): which
@@ -112,6 +114,8 @@ import InsertDriveFileOutlined from '@mui/icons-material/InsertDriveFileOutlined
 import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { t } from './host.js';
+import { eventIsOwn, pointMenuProps } from './menu-point.js';
+import { RenameField } from './RenameField.jsx';
 import { SteadyText } from './SteadyText.jsx';
 import { ARROW, ARROW_GAP, HEAD_PAD, ROW_HEIGHT, matchRangeList, treeFoldNewOf, treeHeadMarkOf, treeHolderSetOf, treeRowListBuild } from './tree-data.js';
 
@@ -164,7 +168,7 @@ export function Highlight({ text, query }) {
 }
 
 export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, foldedIdList = [], onFoldedChange, knownIdList = null, onKnownChange, title = '', action = null, isSearchable = false, searchPlaceholder = 'Search the names',
-  empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, spaceMenuOf, onMenu, menuClassName, tickOf, onTick, actionOf, isDimmedOf, isHeadSticky = false, onRename, canRename, renameAskId = null, onRenameEnd, onMove, canDrag, canDrop, dropPropsOf,
+  empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, spaceMenuOf, onMenu, hasMenuOf, menuClassName, tickOf, onTick, actionOf, isDimmedOf, isHeadSticky = false, onRename, canRename, renameAskId = null, onRenameEnd, onMove, canDrag, canDrop, dropPropsOf,
   label = 'Tree', rowHeight = ROW_HEIGHT, indent = INDENT, sx,
   isHeadFolder = false, isHeadFolded = false, onHeadFoldedChange, isHeadArrowShown = true, isRightClear = false }) {
   const hostRef = useRef(null);
@@ -207,8 +211,9 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
   };
   // a right click on the empty space of the tree (no row, no button, no field under it)
   const onSpaceContextMenu = (event) => {
-    if (event.defaultPrevented || event.target.closest?.('[data-tree-id], [data-tree-head], button, input')) return;
-    if (!onMenu && !(spaceMenuOf?.() ?? []).length) return;
+    // not a right click on a menu or a dialog drawn from inside the tree (menu-point.js)
+    if (event.defaultPrevented || !eventIsOwn(event) || event.target.closest?.('[data-tree-id], [data-tree-head], button, input')) return;
+    if (onMenu ? hasMenuOf && !hasMenuOf(null) : !(spaceMenuOf?.() ?? []).length) return;
     event.preventDefault();
     menuOpen(null, event.clientX, event.clientY);
   };
@@ -451,7 +456,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
           const isSelected = item.id === selectedId;
           const isRenaming = renameId === item.id;
           const drop = drag?.drop?.targetId === item.id ? drag.drop.position : null;
-          const hasMenu = Boolean(onMenu) || menuListOf(item).length > 0;
+          const hasMenu = onMenu ? (hasMenuOf ? Boolean(hasMenuOf(item)) : true) : menuListOf(item).length > 0;
           const dropProps = dropPropsOf?.(item) ?? null;
           const text = textOf?.(item) ?? '';
           const note = noteOf?.(item) ?? '';
@@ -470,7 +475,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
               tabIndex={(activeId ?? selectedId ?? rowList[0].item.id) === item.id ? 0 : -1} title={isRenaming ? undefined : titleOf?.(item)} disableRipple={isRenaming}
               onClick={() => { if (!isRenaming) { setActiveId(item.id); open(row); } }} onFocus={() => setActiveId(item.id)} onKeyDown={(event) => onRowKey(event, row, index)}
               onPointerDown={(event) => onRowPointerDown(event, row)}
-              onContextMenu={(event) => { if (hasMenu && !isRenaming) { event.preventDefault(); setActiveId(item.id); menuOpen(item, event.clientX, event.clientY); } }}
+              onContextMenu={(event) => { if (hasMenu && !isRenaming && eventIsOwn(event)) { event.preventDefault(); setActiveId(item.id); menuOpen(item, event.clientX, event.clientY); } }}
               {...(dropProps ?? {})}
               sx={{ position: 'relative', width: '100%', height: rowHeight, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 0.5, pl: `${rowPad + row.level * indent}px`, pr: 0.5, borderRadius: 1,
                 fontSize: 13, textAlign: 'left', color: 'text.primary', bgcolor: drop === 'inside' ? SELECTED_BG : isSelected ? SELECTED_BG : 'transparent',
@@ -546,7 +551,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
         <Box aria-hidden sx={{ position: 'fixed', left: drag.x + 12, top: drag.y + 10, zIndex: 2000, pointerEvents: 'none', px: 1, py: 0.25, maxWidth: 240, borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.paper', boxShadow: 3,
           fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', opacity: drag.drop ? 1 : 0.6 }}>{dragItem.name}</Box>
       )}
-      <Menu open={Boolean(menu)} onClose={() => setMenu(null)} disableRestoreFocus anchorReference="anchorPosition" anchorPosition={menu ? { left: menu.x, top: menu.y } : undefined}
+      <Menu {...pointMenuProps(menu, () => setMenu(null))}
         slotProps={{ paper: { className: menuClassName, sx: { minWidth: 168 } }, list: { dense: true }, transition: { onExited: () => { const action = menuActionRef.current; menuActionRef.current = null; action?.(); } } }}>
         {menuList.map((one, index) => (one === 'divider' ? <Divider key={`divider-${index}`} /> : (
           <MenuItem key={one.label} disabled={one.isDisabled} onClick={() => { menuActionRef.current = one.onClick; setMenu(null); }} sx={{ fontSize: 13, color: one.color ? `${one.color}.main` : undefined }}>
@@ -557,24 +562,5 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
         )))}
       </Menu>
     </Box>
-  );
-}
-
-// a name changed in its place: Enter or leaving says it, Escape gives it up (onDone(null))
-function RenameField({ name, onDone }) {
-  const [value, setValue] = useState(name);
-  const isDoneRef = useRef(false);
-  const done = (next) => { if (!isDoneRef.current) { isDoneRef.current = true; onDone(next); } };
-  return (
-    <InputBase autoFocus value={value} onChange={(event) => setValue(event.target.value)} onFocus={(event) => event.target.select()}
-      onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Enter') { event.preventDefault(); done(value.trim() || null); }
-        if (event.key === 'Escape') { event.preventDefault(); done(null); }
-      }}
-      onBlur={() => done(value.trim() || null)} inputProps={{ 'aria-label': t('Name'), spellCheck: false }}
-      sx={{ flex: 1, minWidth: 0, fontSize: 13, px: 0.5, mr: 0.5, borderRadius: 0.5, bgcolor: 'background.paper', boxShadow: 'inset 0 0 0 1.5px var(--mui-palette-primary-main)', '& input': { p: 0, height: 20 } }} />
   );
 }

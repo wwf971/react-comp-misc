@@ -1,3 +1,4 @@
+import { eventIsOwn } from '../menu-point.js';
 import { useLayoutEffect, useRef } from 'react';
 import { host } from '../host.js';
 
@@ -32,6 +33,7 @@ export function useDeskNameFocus(ref, isFocusedInitial) {
 // a right click on a title opens its menu (menuPointSet({ x, y })), unless its name is being typed:
 // the browser's own menu is then the one for the text (paste, …)
 export function deskTitleMenuOpen(event, menuPointSet) {
+	if (!eventIsOwn(event)) return;
 	const field = event.target instanceof Element ? event.target.closest('[contenteditable]') : null;
 	if (field && field === document.activeElement) return;
 	event.preventDefault();

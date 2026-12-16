@@ -2,7 +2,7 @@
 // each closed by its cross, as an editor or a browser has them. General purpose: what a tab stands
 // for is the caller's, and every word.
 //
-//   <TabStrip tabList activeId onActivate onClose? onMenu? onReorder? end? closeLabel? label? />
+//   <TabStrip tabList activeId onActivate onClose? onMenu? onReorder? onRename? renameAskId? onRenameEnd? end? closeLabel? label? />
 //
 //   tabList     [{ id, label, title?, isMarked?, Icon? }]; isMarked: it holds something not saved (a mark
 //               before its name); title: what is said under the pointer (its whole name, where it is)
@@ -11,6 +11,11 @@
 //   onClose(id)               its cross pressed, or the middle button on it; left out: tabs are not closed
 //   onMenu(id, { x, y })      a right click on a tab ('' on the empty room after the tabs): the caller draws its menu
 //   onReorder(id, index)      a tab dragged to another place in the line; left out: tabs are not dragged
+//   onRename(id, name)        given: a tab's name is typed in its place, asked by renameAskId (Rename of the
+//                             caller's menu, a key) or a double click on its name. Enter or leaving the
+//                             field says the new name (only when it changed), Escape gives it up
+//   renameAskId               the id of the tab whose name is to be typed now; onRenameEnd(id) says when
+//                             its field is left, renamed or not, so that the caller forgets the ask
 //   end                       what stands at the right end of the line (the caller's)
 //
 // Tabs that find no room are scrolled: by the wheel, and by two arrows that appear at the right end.
@@ -23,14 +28,30 @@ import ChevronLeftOutlined from '@mui/icons-material/ChevronLeftOutlined';
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import { t } from './host.js';
+import { RenameField } from './RenameField.jsx';
 
 export const TAB_STRIP_HEIGHT = 30;
 
-export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, onReorder, end = null, label, closeLabel, sx }) {
+export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, onReorder, onRename, renameAskId = '', onRenameEnd, end = null, label, closeLabel, sx }) {
   const scroller = useRef(null);
   const [isOverflow, isOverflowSet] = useState(false);
   const [dragId, dragIdSet] = useState('');
   const [dropIndex, dropIndexSet] = useState(-1);
+  // the tab whose name is being typed
+  const [renameId, renameIdSet] = useState('');
+  useEffect(() => {
+    if (renameAskId && onRename && tabList.some((tab) => tab.id === renameAskId)) renameIdSet(renameAskId);
+  }, [renameAskId]);
+  // its field brought into sight
+  useEffect(() => {
+    if (renameId) scroller.current?.querySelector(`[data-tab-id="${CSS.escape(renameId)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [renameId]);
+  const renameDone = (tab, name) => {
+    renameIdSet('');
+    onRenameEnd?.(tab.id);
+    if (name !== null && name !== tab.label) onRename(tab.id, name);
+    scroller.current?.querySelector(`[data-tab-id="${CSS.escape(tab.id)}"]`)?.focus();
+  };
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -80,16 +101,19 @@ export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, 
         sx={{ display: 'flex', alignItems: 'stretch', flex: '1 1 0', minWidth: 0, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
         {tabList.map((tab, index) => {
           const isActive = tab.id === activeId;
+          const isRenaming = tab.id === renameId;
           const TabIcon = tab.Icon;
           return (
-            <Box key={tab.id} role="tab" aria-selected={isActive} tabIndex={isActive ? 0 : -1} title={tab.title ?? tab.label}
-              draggable={Boolean(onReorder)}
+            <Box key={tab.id} role="tab" data-tab-id={tab.id} aria-selected={isActive} tabIndex={isActive ? 0 : -1} title={isRenaming ? undefined : tab.title ?? tab.label}
+              draggable={Boolean(onReorder) && !isRenaming}
               onDragStart={(event) => { dragIdSet(tab.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', tab.label ?? ''); }}
               onDragEnd={() => { dragIdSet(''); dropIndexSet(-1); }}
               onMouseDown={(event) => { if (event.button === 0) onActivate?.(tab.id); if (event.button === 1 && onClose) event.preventDefault(); }}
-              onAuxClick={(event) => { if (event.button === 1 && onClose) { event.preventDefault(); onClose(tab.id); } }}
-              onContextMenu={(event) => { if (onMenu) { event.preventDefault(); event.stopPropagation(); onMenu(tab.id, { x: event.clientX, y: event.clientY }); } }}
+              onAuxClick={(event) => { if (event.button === 1 && onClose && !isRenaming) { event.preventDefault(); onClose(tab.id); } }}
+              onContextMenu={(event) => { if (onMenu && !isRenaming) { event.preventDefault(); event.stopPropagation(); onMenu(tab.id, { x: event.clientX, y: event.clientY }); } }}
+              onDoubleClick={(event) => { if (onRename && !isRenaming && !event.target.closest?.('.tab-strip-close')) renameIdSet(tab.id); }}
               onKeyDown={(event) => {
+                if (isRenaming) return;
                 const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
                 const next = step ? tabList[index + step] : null;
                 if (next) { onActivate?.(next.id); event.currentTarget.parentElement?.children[index + step]?.focus(); }
@@ -105,7 +129,10 @@ export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, 
                 '&::before': dropIndex === index || (dropIndex === tabList.length && index === tabList.length - 1) ? { content: '""', position: 'absolute', top: 3, bottom: 3, [dropIndex === index ? 'left' : 'right']: -1, width: '2px', bgcolor: 'info.main' } : undefined,
               }}>
               {tab.isMarked ? <Box aria-hidden="true" sx={{ flex: 'none', width: 7, height: 7, transform: 'rotate(45deg)', bgcolor: 'error.main', borderRadius: '1px' }} /> : TabIcon ? <TabIcon sx={{ fontSize: 15, flex: 'none' }} /> : null}
-              <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{tab.label}</Box>
+              {isRenaming
+                // as wide as the name was, wider when the name is short: what is typed is seen
+                ? <RenameField name={tab.label ?? ''} label={t('Name')} onDone={(name) => renameDone(tab, name)} sx={{ minWidth: 150, mr: 0, fontVariantNumeric: 'tabular-nums' }} />
+                : <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{tab.label}</Box>}
               {onClose ? (
                 <ButtonBase className="tab-strip-close" disableRipple tabIndex={-1} aria-label={closeLabel ?? t('Close')} title={closeLabel ?? t('Close')}
                   onMouseDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onClose(tab.id); }}

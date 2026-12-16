@@ -30,6 +30,7 @@
 //                  when its props change; the caller's observer reads its rows' version and hands it here
 //   actionRef      given { focus(), scrollTo(at) }
 //   isDimmedOf(row)   the row is drawn dimmed (a file gone since it was found)
+import { eventIsOwn } from './menu-point.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import ArrowDownwardOutlined from '@mui/icons-material/ArrowDownwardOutlined';
@@ -218,6 +219,8 @@ export function VirtualTable({ tableId, columnList, rowCount, rowAt, onRangeNeed
       onDragStart={(event) => event.preventDefault()}
       onDoubleClick={(event) => { const at = atOf(event); if (at !== null) onOpen?.(at, event); }}
       onContextMenu={(event) => {
+        // a right click on a menu or a dialog drawn from inside the table is not one on its rows (menu-point.js)
+        if (!eventIsOwn(event)) return;
         const at = atOf(event);
         if (at !== null && onRowContextMenu) { event.preventDefault(); onRowContextMenu(at, { x: event.clientX, y: event.clientY }, event); return; }
         if (at === null && onSpaceContextMenu && !event.target.closest?.('[data-vt-head]')) { event.preventDefault(); onSpaceContextMenu({ x: event.clientX, y: event.clientY }, event); }

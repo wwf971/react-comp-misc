@@ -1,3 +1,4 @@
+import { eventIsOwn } from '../menu-point.js';
 import { useState } from 'react';
 import { ButtonBase } from '@mui/material';
 
@@ -73,7 +74,7 @@ export function DeskIconGrid({ itemList, onOpen, onContextMenu, onDragStart, onD
 							onDragStart={isDraggable ? (event) => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.id); dragIdSet(item.id); onDragStart([item.id]); } : undefined}
 							onDragEnd={isDraggable ? dragEnd : undefined}
 							onClick={() => onOpen?.(item.id)}
-							onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(item.id, { x: event.clientX, y: event.clientY }, event); } : undefined}>
+							onContextMenu={onContextMenu ? (event) => { if (!eventIsOwn(event)) return; event.preventDefault(); onContextMenu(item.id, { x: event.clientX, y: event.clientY }, event); } : undefined}>
 							<span className="desk-kit-icon-picture" data-tone={item.tone || undefined} aria-hidden="true">{item.icon}</span>
 							<span className={`desk-kit-icon-name${item.isNameDefault ? ' desk-kit-name-default' : ''}`}>{item.nameNode ?? item.label}</span>
 							{item.detail ? <span className="desk-kit-icon-detail">{item.detail}</span> : null}

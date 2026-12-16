@@ -7,9 +7,11 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
+import ButtonGroup from '@mui/material/ButtonGroup';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
 import InputAdornment from '@mui/material/InputAdornment';
 import LinearProgress from '@mui/material/LinearProgress';
 import ListSubheader from '@mui/material/ListSubheader';
@@ -262,6 +264,17 @@ export function FilterChipSet({ itemList, chosenList, onChange, allLabel = 'All'
   );
 }
 
+// the top of the box that scrolls what holds an element (an ancestor scrolling up and down, holding more
+// than it shows), in the coordinates of the window; that of the window when none does
+function scrollerTopOf(element) {
+  const view = element.ownerDocument?.defaultView;
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const overflowY = view?.getComputedStyle(node).overflowY ?? '';
+    if (/(auto|scroll|overlay)/.test(overflowY) && node.scrollHeight > node.clientHeight) return node.getBoundingClientRect().top;
+  }
+  return 0;
+}
+
 // whether a head kept at the top of what scrolls (position sticky) has something under it now: true once
 // the mark put just before it has left the view (scrolled out of the box that scrolls, or of the window).
 // [isStuck, markRef]: the mark is an empty box of one pixel standing right before the head
@@ -273,8 +286,9 @@ export function useStuck() {
     observerRef.current = null;
     const Observer = mark?.ownerDocument?.defaultView?.IntersectionObserver;
     if (!mark || !Observer) return;
-    // the box that scrolls clips what it holds: the mark is out of the view once it is scrolled out of it
-    observerRef.current = new Observer(([entry]) => setIsStuck(!entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) + 1), { threshold: 0 });
+    // the box that scrolls clips what it holds: the mark is out of the view once it is scrolled out of it,
+    // over the top of that box (which stands anywhere in the window: a pane under the bar of an app)
+    observerRef.current = new Observer(([entry]) => setIsStuck(!entry.isIntersecting && entry.boundingClientRect.top < Math.max(entry.rootBounds?.top ?? 0, scrollerTopOf(mark)) + 1), { threshold: 0 });
     observerRef.current.observe(mark);
   }, []);
   return [isStuck, markRef];
@@ -424,15 +438,32 @@ const COLUMN_EDGE_TOLERANCE = 5;
 // - the place a border is taken is the border itself, a few pixels on either side of it
 // a column as narrow as what it holds, little room at its sides
 const TIGHT_CELL_SX = { width: '1%', whiteSpace: 'nowrap', px: 0.75 };
+// a row chosen: a background deeper than the light tint of Material UI, plainly seen in light and dark
+const CHOSEN_ROW_SX = {
+  '&.Mui-selected, &.Mui-selected:hover': { bgcolor: (theme) => `rgba(${(theme.vars || theme).palette.primary.mainChannel} / 0.14)` },
+};
 
-export function DataTable({ columnList, rowList, rowKey, onRowClick, chosenKey, empty = 'Nothing yet.', tableId }) {
+// isFill: the table fills the height of its place (a pane of a fixed height, a flex column): its frame as
+// tall as the place, its rows at its top, scrolled up and down inside it, and its sideways scrollbar at the
+// bottom of the place, never under its last row in the middle of the pane
+// chosenKey: the key of the row chosen, or a list of keys (rows chosen together: every row of one thing
+// pointed at elsewhere); chosen rows are marked with a deeper background, and when the choice changes the
+// first of them is scrolled into sight
+export function DataTable({ columnList, rowList, rowKey, onRowClick, chosenKey, empty = 'Nothing yet.', tableId, isFill = false }) {
   const [width, setWidth] = useState(() => (tableId ? widthRead(tableId) : null));
   // the box scrolled sideways: its scrollbar is a SidewaysBar, in sight wherever the table is scrolled up and down
   const scrollRef = useRef(null);
   const headRef = useRef(null);
   const lineRef = useRef(null);
   const dragRef = useRef(null);
+  const chosenList = Array.isArray(chosenKey) ? chosenKey : chosenKey !== undefined && chosenKey !== null ? [chosenKey] : [];
+  const chosenSignature = chosenList.map(String).join('\u0000');
+  useEffect(() => {
+    if (!chosenSignature) return;
+    scrollRef.current?.querySelector('tr.Mui-selected')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [chosenSignature]);
   if (!rowList || rowList.length === 0) return <Empty>{t(empty)}</Empty>;
+  const chosenSet = new Set(chosenList);
   const widthSet = (next) => { setWidth(next); if (tableId) widthWrite(tableId, next); };
   const lineShow = (x) => {
     const line = lineRef.current;
@@ -494,8 +525,8 @@ export function DataTable({ columnList, rowList, rowKey, onRowClick, chosenKey, 
     // the frame; in it the box scrolled sideways, and under the box its scrollbar, sticking to the bottom of
     // whatever scrolls the table up and down (a page, a dialog, a box of a fixed height): a table taller than
     // its view never has its sideways scrollbar out of sight
-    <Paper variant="outlined" sx={{ position: 'relative' }}>
-      <TableContainer ref={scrollRef} sx={{ position: 'relative', ...SIDEWAYS_SCROLL_SX, borderRadius: 'inherit' }}>
+    <Paper variant="outlined" sx={{ position: 'relative', ...(isFill ? { flex: '1 1 auto', minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', overscrollBehaviorY: 'contain' } : {}) }}>
+      <TableContainer ref={scrollRef} sx={{ position: 'relative', ...SIDEWAYS_SCROLL_SX, borderRadius: 'inherit', ...(isFill ? { flex: '1 0 auto' } : {}) }}>
         <Table sx={isFixed ? { tableLayout: 'fixed', width: '100%', minWidth: widthOthers + widthLastLeast } : undefined}>
           {isFixed && <colgroup>{columnList.map((col, index) => <col key={col.key} style={index < columnList.length - 1 ? { width: width[col.key] } : undefined} />)}</colgroup>}
           <TableHead>
@@ -521,8 +552,8 @@ export function DataTable({ columnList, rowList, rowKey, onRowClick, chosenKey, 
             {rowList.map((row, index) => {
               const key = rowKey ? rowKey(row) : index;
               return (
-                <TableRow key={key} hover={Boolean(onRowClick)} selected={chosenKey !== undefined && chosenKey === key}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined} sx={{ cursor: onRowClick ? 'pointer' : undefined, '&:last-child td': { border: 0 } }}>
+                <TableRow key={key} hover={Boolean(onRowClick)} selected={chosenSet.has(key)}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined} sx={{ cursor: onRowClick ? 'pointer' : undefined, '&:last-child td': { border: 0 }, ...CHOSEN_ROW_SX }}>
                   {columnList.map((col) => (
                     <TableCell key={col.key} align={col.isNum ? 'right' : 'left'} sx={{ verticalAlign: 'top', fontVariantNumeric: col.isNum ? 'tabular-nums' : undefined, ...(col.isNoWrap || col.isNum ? { whiteSpace: 'nowrap' } : { overflowWrap: 'break-word', wordBreak: 'normal' }),
                       // in the widths a reader gave, a cell never draws over its neighbour: what does not fit is cut, a line not broken ends in an ellipsis
@@ -697,14 +728,33 @@ export function WhyDisabled({ why, children, sx }) {
 // beside a run button, the other ways to run it), as narrow as the caret, so the two read as one.
 // isLabelShown: its words beside the icon, a small button among others saying what it holds.
 // disabledWhy: greyed out, why (said under the pointer instead of its label)
-export const ActionMenu = observer(function ActionMenu({ label, icon, itemList, onChoose, disabled, disabledWhy, isNarrow = false, isLabelShown = false }) {
+// an entry: { id, label, icon?, detail?, disabled?, disabledWhy?, isDividerBefore? }. detail: a line under its
+// words saying what choosing it does, so entries of one kind read alike, side by side (each trigger of a
+// flow: its name, then how it runs); isDividerBefore: a rule before it, between groups of entries
+// size, variant: of the button with its words (isLabelShown): a small one among others by default, the size of
+// the buttons of a bar where it stands among them
+// primary: { label, icon, onClick, busyKey?, title? }: the usual action of the menu, a button of its own
+// with the caret opening the menu at its right, in one frame (a split button): the button does the usual,
+// the caret offers every choice; label then names the caret (Every way to run it)
+export const ActionMenu = observer(function ActionMenu({ label, icon, itemList, onChoose, disabled, disabledWhy, isNarrow = false, isLabelShown = false, size = 'small', variant, primary }) {
   const [anchor, setAnchor] = useState(null);
   const id = useId();
   if (!itemList.length) return null;
+  const isPrimaryBusy = Boolean(primary?.busyKey && host.store.busy[primary.busyKey]);
   return (
     <>
-      {isLabelShown
-        ? <ActionButton id={`${id}-button`} size="small" icon={icon} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
+      {primary ? (
+        <ButtonGroup variant={variant ?? 'outlined'} size={size} sx={{ flex: 'none' }}>
+          <Tooltip title={primary.title ?? ''} disableInteractive>
+            <Button startIcon={primary.icon} loading={isPrimaryBusy} loadingPosition={primary.icon ? 'start' : undefined} disabled={disabled} onClick={primary.onClick}>{t(primary.label)}</Button>
+          </Tooltip>
+          <Tooltip title={t(label)} disableInteractive>
+            <Button id={`${id}-button`} aria-label={t(label)} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
+              disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)} sx={{ px: 0.25, minWidth: 0 }}>{icon ?? <ExpandMoreOutlined fontSize="small" />}</Button>
+          </Tooltip>
+        </ButtonGroup>
+      ) : isLabelShown
+        ? <ActionButton id={`${id}-button`} size={size} variant={variant} icon={icon} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
           disabled={disabled} disabledWhy={disabledWhy} onClick={(event) => setAnchor(event.currentTarget)}>{label}</ActionButton>
         : (
           <Tooltip title={disabled && disabledWhy ? `${t(label)}: ${disabledWhy}` : t(label)} disableInteractive>
@@ -717,16 +767,22 @@ export const ActionMenu = observer(function ActionMenu({ label, icon, itemList, 
       <Menu id={`${id}-menu`} anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}
         slotProps={{ list: { 'aria-labelledby': `${id}-button` } }}>
         {/* an entry greyed out says why under its words (item.disabledWhy): a disabled entry takes no pointer, so no tooltip would */}
-        {itemList.map((item) => <MenuItem key={item.id} disabled={disabled || item.disabled}
-          onClick={() => { setAnchor(null); onChoose(item); }} sx={item.disabled && item.disabledWhy ? { alignItems: 'flex-start' } : undefined}>
-          {item.icon && <ListItemIcon sx={item.disabled && item.disabledWhy ? { mt: 0.25 } : undefined}>{item.icon}</ListItemIcon>}
-          {item.disabled && item.disabledWhy ? (
-            <Box sx={{ minWidth: 0 }}>
-              <Box>{t(item.label)}</Box>
-              <Typography variant="caption" component="div" sx={{ maxWidth: 320, whiteSpace: 'normal' }}>{item.disabledWhy}</Typography>
-            </Box>
-          ) : t(item.label)}
-        </MenuItem>)}
+        {itemList.flatMap((item) => {
+          const under = item.disabled && item.disabledWhy ? item.disabledWhy : item.detail;
+          const entry = (
+            <MenuItem key={item.id} disabled={disabled || item.disabled}
+              onClick={() => { setAnchor(null); onChoose(item); }} sx={under ? { alignItems: 'flex-start' } : undefined}>
+              {item.icon && <ListItemIcon sx={under ? { mt: 0.25 } : undefined}>{item.icon}</ListItemIcon>}
+              {under ? (
+                <Box sx={{ minWidth: 0 }}>
+                  <Box>{t(item.label)}</Box>
+                  <Typography variant="caption" component="div" color="text.secondary" sx={{ maxWidth: 340, whiteSpace: 'normal' }}>{under}</Typography>
+                </Box>
+              ) : t(item.label)}
+            </MenuItem>
+          );
+          return item.isDividerBefore ? [<Divider key={`${item.id}:rule`} />, entry] : [entry];
+        })}
       </Menu>
     </>
   );

@@ -8,11 +8,13 @@ export const NUMBER_DRAG_PX_PER_STEP = 8;
 // how far the pointer goes before a press is a drag (else a click: the value is typed)
 export const NUMBER_DRAG_THRESHOLD = 2;
 
-// a number kept on its step (as many decimals as the step has) and within min and max
-export function numberNormalize(valueRaw, { min, max, step = 1 } = {}) {
+// a number kept on its step (as many decimals as the step has) and within min and max. precision,
+// given: what the value is kept on instead (finer than the step: a line width typed as 1.25 in a field
+// stepping by 0.5); the step is then only what a press of − or + and a drag move it by
+export function numberNormalize(valueRaw, { min, max, step = 1, precision } = {}) {
   let value = Number(valueRaw);
   if (!Number.isFinite(value)) value = 0;
-  const stepNum = Number(step);
+  const stepNum = Number(precision ?? step);
   if (Number.isFinite(stepNum) && stepNum > 0) {
     const decimalCount = String(stepNum).split('.')[1]?.length ?? 0;
     value = Number((Math.round(value / stepNum) * stepNum).toFixed(decimalCount));

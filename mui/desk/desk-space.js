@@ -6,12 +6,15 @@
 //                   calls onSpaceContextMenu({ x, y }, event) for a right click on nothing: not on a row, a
 //                   tile or a title that asked its own menu (they stop the browser's: defaultPrevented), not
 //                   on a control, a link or words being typed (the browser's menu is theirs), not on what
-//                   says it is no space (data-desk-no-space), not on the head of the desk's table
+//                   says it is no space (data-desk-no-space), not on the head of the desk's table, and not
+//                   on a menu or a dialog drawn from inside it (eventIsOwn of ../menu-point.js: React carries
+//                   their events here, and a menu of the space would open beside the one already open)
+import { eventIsOwn } from '../menu-point.js';
 
 const NOT_SPACE = 'button, a[href], input, textarea, select, label, [contenteditable], [role="button"], [role="menuitem"], [role="treeitem"], [role="tab"], [data-desk-no-space], .desk-kit-table .folder-header';
 
 export function deskSpaceIs(event) {
-	if (event.defaultPrevented) return false;
+	if (event.defaultPrevented || !eventIsOwn(event)) return false;
 	const target = event.target instanceof Element ? event.target : null;
 	if (!target || target.closest(NOT_SPACE)) return false;
 	// words chosen with the pointer: the browser's menu copies them
