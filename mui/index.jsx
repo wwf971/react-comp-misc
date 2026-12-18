@@ -735,25 +735,27 @@ export function WhyDisabled({ why, children, sx }) {
 // the buttons of a bar where it stands among them
 // primary: { label, icon, onClick, busyKey?, title? }: the usual action of the menu, a button of its own
 // with the caret opening the menu at its right, in one frame (a split button): the button does the usual,
-// the caret offers every choice; label then names the caret (Every way to run it)
-export const ActionMenu = observer(function ActionMenu({ label, icon, itemList, onChoose, disabled, disabledWhy, isNarrow = false, isLabelShown = false, size = 'small', variant, primary }) {
+// the caret offers every choice; label then names the caret (Every way to run it). disabled with
+// disabledWhy: both greyed out, the reason said under the pointer around them. sx: of the frame
+export const ActionMenu = observer(function ActionMenu({ label, icon, itemList, onChoose, disabled, disabledWhy, isNarrow = false, isLabelShown = false, size = 'small', variant, primary, sx }) {
   const [anchor, setAnchor] = useState(null);
   const id = useId();
   if (!itemList.length) return null;
   const isPrimaryBusy = Boolean(primary?.busyKey && host.store.busy[primary.busyKey]);
+  // a disabled button takes no pointer: no tooltip of its own then, the reason is said around the frame
+  const tipOf = (title, button) => (disabled ? button : <Tooltip title={title} disableInteractive>{button}</Tooltip>);
+  const split = primary ? (
+    <ButtonGroup variant={variant ?? 'outlined'} size={size} sx={[{ flex: 'none' }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      {tipOf(primary.title ?? '', <Button startIcon={primary.icon} loading={isPrimaryBusy} loadingPosition={primary.icon ? 'start' : undefined} disabled={disabled} onClick={primary.onClick}>{t(primary.label)}</Button>)}
+      {tipOf(t(label), (
+        <Button id={`${id}-button`} aria-label={t(label)} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
+          disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)} sx={{ px: 0.25, minWidth: 0 }}>{icon ?? <ExpandMoreOutlined fontSize="small" />}</Button>
+      ))}
+    </ButtonGroup>
+  ) : null;
   return (
     <>
-      {primary ? (
-        <ButtonGroup variant={variant ?? 'outlined'} size={size} sx={{ flex: 'none' }}>
-          <Tooltip title={primary.title ?? ''} disableInteractive>
-            <Button startIcon={primary.icon} loading={isPrimaryBusy} loadingPosition={primary.icon ? 'start' : undefined} disabled={disabled} onClick={primary.onClick}>{t(primary.label)}</Button>
-          </Tooltip>
-          <Tooltip title={t(label)} disableInteractive>
-            <Button id={`${id}-button`} aria-label={t(label)} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
-              disabled={disabled} onClick={(event) => setAnchor(event.currentTarget)} sx={{ px: 0.25, minWidth: 0 }}>{icon ?? <ExpandMoreOutlined fontSize="small" />}</Button>
-          </Tooltip>
-        </ButtonGroup>
-      ) : isLabelShown
+      {primary ? (disabled && disabledWhy ? <WhyDisabled why={disabledWhy}>{split}</WhyDisabled> : split) : isLabelShown
         ? <ActionButton id={`${id}-button`} size={size} variant={variant} icon={icon} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
           disabled={disabled} disabledWhy={disabledWhy} onClick={(event) => setAnchor(event.currentTarget)}>{label}</ActionButton>
         : (

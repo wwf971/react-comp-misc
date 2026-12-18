@@ -2,7 +2,7 @@
 // each closed by its cross, as an editor or a browser has them. General purpose: what a tab stands
 // for is the caller's, and every word.
 //
-//   <TabStrip tabList activeId onActivate onClose? onMenu? onReorder? onRename? renameAskId? onRenameEnd? end? closeLabel? label? />
+//   <TabStrip tabList activeId onActivate onClose? onMenu? onReorder? onRename? renameAskId? onRenameEnd? after? end? closeLabel? label? />
 //
 //   tabList     [{ id, label, title?, isMarked?, Icon? }]; isMarked: it holds something not saved (a mark
 //               before its name); title: what is said under the pointer (its whole name, where it is)
@@ -16,6 +16,8 @@
 //                             field says the new name (only when it changed), Escape gives it up
 //   renameAskId               the id of the tab whose name is to be typed now; onRenameEnd(id) says when
 //                             its field is left, renamed or not, so that the caller forgets the ask
+//   after                     what stands right after the last tab, moving with the tabs (a + opening a new tab,
+//                             as a browser has it): the caller's
 //   end                       what stands at the right end of the line (the caller's)
 //
 // Tabs that find no room are scrolled: by the wheel, and by two arrows that appear at the right end.
@@ -32,7 +34,7 @@ import { RenameField } from './RenameField.jsx';
 
 export const TAB_STRIP_HEIGHT = 30;
 
-export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, onReorder, onRename, renameAskId = '', onRenameEnd, end = null, label, closeLabel, sx }) {
+export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, onReorder, onRename, renameAskId = '', onRenameEnd, after = null, end = null, label, closeLabel, sx }) {
   const scroller = useRef(null);
   const [isOverflow, isOverflowSet] = useState(false);
   const [dragId, dragIdSet] = useState('');
@@ -143,6 +145,7 @@ export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, 
             </Box>
           );
         })}
+        {after ? <Box sx={{ display: 'flex', alignItems: 'center', flex: 'none', px: '4px' }}>{after}</Box> : null}
       </Box>
       {isOverflow ? (
         <Box sx={{ display: 'flex', alignItems: 'center', flex: 'none', borderLeft: 1, borderColor: 'divider', px: '2px' }}>
