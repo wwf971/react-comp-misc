@@ -1,8 +1,9 @@
 // Something made step by step, as a questionnaire (making something is
 // asked one question at a time). One question a step, in a dialog of one size whatever the step holds,
 // the steps drawn as segments at its top (how many there are, which one this is, which are answered);
-// Back and Next under it, each said why when it cannot be used, the last step making it. Only Cancel
-// and Escape close it: a click beside it is no answer, and closing would lose every answer given
+// Back and Next under it, each said why when it cannot be used, the last step making it. Cancel, the
+// cross at its top right and Escape close it; a click beside it does not (it is no answer, and closing
+// would lose every answer given)
 //
 //   <StepDialog title stepList finishLabel busyKey onFinish onClose width? />
 //     stepList   the steps of the path the answers so far lead along (an answer may change the steps
@@ -18,6 +19,9 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import Dialog from '@mui/material/Dialog';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -44,7 +48,12 @@ export function StepDialog({ title, stepList, finishLabel, finishIcon, busyKey, 
     <Dialog open onClose={(event, reason) => { if (reason !== 'backdropClick') onClose(); }} maxWidth={width} fullWidth aria-labelledby="step-dialog-title"
       sx={{ '& .MuiDialog-container': { alignItems: 'flex-start' } }}
       slotProps={{ paper: { sx: { mt: `${DIALOG_TOP}px`, mb: `${DIALOG_TOP}px`, height: STEP_DIALOG_HEIGHT, maxHeight: `calc(100% - ${DIALOG_TOP * 2}px)` } } }}>
-      <DialogTitle id="step-dialog-title" component="h2" variant="h6" sx={{ pb: 1 }}>{title}</DialogTitle>
+      <DialogTitle component="div" sx={{ pb: 1, display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+        <Typography id="step-dialog-title" component="h2" variant="h6" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{title}</Typography>
+        <Tooltip title={t('Close')} disableInteractive>
+          <IconButton size="small" aria-label={t('Close')} onClick={onClose} sx={{ flex: 'none', mt: '-2px', mr: -1 }}><CloseOutlined /></IconButton>
+        </Tooltip>
+      </DialogTitle>
       <Box sx={{ px: 3, pb: 1.5, flex: 'none' }}>
         <StepBar stepList={stepList} index={index} isReachable={isReachable} onGo={setAt} />
       </Box>

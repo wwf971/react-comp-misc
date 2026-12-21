@@ -14,7 +14,9 @@
 //             label? rowHeight? indent? sx? />
 //
 //   itemList        [{ id, parentId, name, isFolder? }]: every thing of the tree, in the order it stands
-//                   among those of its folder (parentId null: at the top). Anything else an item
+//                   among those of its folder (parentId null: at the top). isTaking: it holds
+//                   nothing now and takes what is dropped on it (an empty folder drawn without an
+//                   arrow). Anything else an item
 //                   holds is the caller's, and comes back with it
 //   selectedId      the one shown elsewhere (the page open): marked
 //   onOpen(item)    a click, or Enter, on what is no folder
@@ -41,6 +43,8 @@
 //   isSearchable    a search of the names, opened by its button in the head line (or Ctrl/⌘+F, or /
 //                   while the tree has the keyboard): what matches is lit in the names, what does not
 //                   is left out, the folders of a match stand open. Escape, or the cross, ends it
+//   filterText      the same search, typed in a field of the caller's (one that finds more than this tree):
+//                   the tree has none of its own then
 //   iconOf(item, { isOpen })    its mark; without it a folder and a file
 //   textOf(item)    a few words at the end of its row, dimmed (how many it holds)
 //   noteOf(item)    a word or two right after its name (how it is joined to something shown elsewhere),
@@ -167,10 +171,11 @@ export function Highlight({ text, query }) {
   return partList;
 }
 
-export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, foldedIdList = [], onFoldedChange, knownIdList = null, onKnownChange, title = '', action = null, isSearchable = false, searchPlaceholder = 'Search the names',
+export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, foldedIdList = [], onFoldedChange, knownIdList = null, onKnownChange, title = '', action = null, isSearchable: isSearchableAsked = false, searchPlaceholder = 'Search the names', filterText,
   empty = '', iconOf, textOf, noteOf, badgeOf, titleOf, menuOf, spaceMenuOf, onMenu, hasMenuOf, menuClassName, tickOf, onTick, actionOf, isDimmedOf, isHeadSticky = false, onRename, canRename, renameAskId = null, onRenameEnd, onMove, canDrag, canDrop, dropPropsOf,
   label = 'Tree', rowHeight = ROW_HEIGHT, indent = INDENT, sx,
   isHeadFolder = false, isHeadFolded = false, onHeadFoldedChange, isHeadArrowShown = true, isRightClear = false }) {
+  const isSearchable = isSearchableAsked && filterText === undefined;
   const hostRef = useRef(null);
   const searchRef = useRef(null);
   const [query, setQuery] = useState('');
@@ -186,8 +191,8 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
   // what the caller folded, and the folders that appeared new (knownIdList)
   const foldedSet = useFoldNew({ itemList, idList: folderIdList, selectedId, foldedIdList, onFoldedChange, knownIdList, onKnownChange });
   const itemById = useMemo(() => new Map(itemList.map((item) => [item.id, item])), [itemList]);
-  const { rowList, matchCount } = useMemo(() => treeRowListBuild(itemList, foldedSet, isSearchShown ? query : ''), [itemList, foldedSet, query, isSearchShown]);
-  const queryShown = isSearchShown ? query : '';
+  const queryShown = filterText ?? (isSearchShown ? query : '');
+  const { rowList, matchCount } = useMemo(() => treeRowListBuild(itemList, foldedSet, queryShown), [itemList, foldedSet, queryShown]);
   // what a drag reads while it lasts: the tree as it is now, not as it was when the drag began (a
   // folder opens under the pointer meanwhile)
   const latest = useRef({});
@@ -278,7 +283,7 @@ export function TreeView({ itemList, selectedId = null, onOpen, onFolderOpen, fo
     if (!target || target.id === id) return null;
     const rect = rowElement.getBoundingClientRect();
     const part = (y - rect.top) / rect.height;
-    const position = target.isFolder ? (part < 0.25 ? 'before' : part > 0.75 ? 'after' : 'inside') : part < 0.5 ? 'before' : 'after';
+    const position = target.isFolder || target.isTaking ? (part < 0.25 ? 'before' : part > 0.75 ? 'after' : 'inside') : part < 0.5 ? 'before' : 'after';
     const parentId = position === 'inside' ? target.id : target.parentId ?? null;
     if (allowed(parentId, target, position)) return { targetId: target.id, position, parentId };
     // a folder that takes nothing inside still has an edge to stand at

@@ -1,7 +1,7 @@
 // node --test mui/rank.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { rankBetween, rankCompare, rankIsValid, rankListBetween, rankMove, rankOrderCompare, rankSort } from './rank.js';
+import { rankArrange, rankBetween, rankCompare, rankIsValid, rankListBetween, rankMove, rankOrderCompare, rankSort } from './rank.js';
 
 test('a rank is 0-9 and a-z, never ending with 0', () => {
 	for (const rank of ['c', 'ci', '1', 'z', '0i', 'a5b']) assert.equal(rankIsValid(rank), true, rank);
@@ -107,4 +107,31 @@ test('dragged again and again, the order stays the one asked and the ranks valid
 		assert.deepEqual(shown, answer.data.idList, `round ${round}`);
 		assert.ok(Object.values(rankById).every(rankIsValid));
 	}
+});
+
+test('a list put into an order: as few ranks as can be, the order as asked', () => {
+  const arranged = (idList, rankById) => {
+    const answer = rankArrange({ idList, rankOf: (id) => rankById[id] });
+    assert.equal(answer.code, 0);
+    const next = { ...rankById, ...answer.data.rankById };
+    assert.deepEqual(rankSort([...idList].sort(), (id) => next[id]), idList);
+    assert.ok(idList.every((id) => rankIsValid(next[id])));
+    return Object.keys(answer.data.rankById);
+  };
+  const ranked = { a: 'c', b: 'i', c: 'r', d: 'v' };
+  assert.deepEqual(arranged(['a', 'b', 'c', 'd'], ranked), [], 'it stands so already');
+  assert.deepEqual(arranged(['d', 'a', 'b', 'c'], ranked), ['d'], 'one out of its place');
+  assert.equal(arranged(['d', 'c', 'b', 'a'], ranked).length, 3, 'the other way round: one keeps its rank');
+  assert.equal(arranged(['b', 'a', 'x', 'c', 'y', 'd'], ranked).length, 3, 'the unranked are ranked');
+  assert.deepEqual(arranged(['a', 'b'], { a: 'i', b: 'i' }).length, 1, 'the same rank twice');
+  assert.deepEqual(arranged([], {}), []);
+  // any order of any list
+  let seed = 7;
+  const random = (count) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % count; };
+  for (let round = 0; round < 300; round += 1) {
+    const idList = Array.from({ length: 1 + random(12) }, (unused, index) => `n${index}`);
+    const rankById = Object.fromEntries(idList.filter(() => random(5) > 0).map((id) => [id, 'abcdefghi'[random(9)] + ['', '1', 'z5'][random(3)]]));
+    for (let at = idList.length - 1; at > 0; at -= 1) { const other = random(at + 1); [idList[at], idList[other]] = [idList[other], idList[at]]; }
+    arranged(idList, rankById);
+  }
 });

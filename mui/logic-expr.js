@@ -114,6 +114,11 @@ export function logicProblem(node, leafProblem) {
 const LEAF_WIDTH = 230;
 const GROUP_WIDTH = 74;
 const RESULT_WIDTH = 150;
+// two ends, what holding means and what not holding means: how wide, how far from the middle, the room of their labels
+const ANSWER_WIDTH = 210;
+const ANSWER_RISE = 42;
+const ANSWER_GAP = 34;
+const ANSWER_TURN = 62;
 const COLUMN_GAP = 56;
 const ROW_HEIGHT = 64;
 const GROUP_TONE = { and: 'amber', or: 'blue', not: 'rose' };
@@ -122,10 +127,14 @@ const DEFAULTS = { connection: { renderer: { type: 'smoothstep' }, markerEnd: 'a
 // option:
 //   leafCardOf(leaf)  { title, text?, tone? }: what a leaf says on its card
 //   result            { title, text?, tone? }: the card the expression ends on (what holding means), or none
+//   otherwise         { title, text?, tone? }: beside result, what not holding means: the expression then ends on one
+//                     of the two, each reached by a line saying Yes or No
+//   leafY             [y]: where each leaf stands, in their order (an owner drawing what leads to them); absent,
+//                     one under another
 //   word(text)        the wording of a label in the language shown
 // A group is a card of its operator (AND, OR, NOT) to the right of its items, at the middle of them; the
 // leaves stand one under another at the left, in their order, so a reader reads it as the tree it is
-export function logicDiagramBuild(node, { leafCardOf, result = null, word = (text) => text } = {}) {
+export function logicDiagramBuild(node, { leafCardOf, result = null, otherwise = null, leafY = null, word = (text) => text } = {}) {
   const nodes = [];
   const connections = [];
   if (logicIsEmpty(node)) return { defaults: DEFAULTS, nodes, connections };
@@ -140,7 +149,7 @@ export function logicDiagramBuild(node, { leafCardOf, result = null, word = (tex
     const id = `n${count++}`;
     if (!logicIsGroup(one)) {
       const card = leafCardOf(one) ?? {};
-      const y = row * ROW_HEIGHT;
+      const y = leafY?.[row] ?? row * ROW_HEIGHT;
       row += 1;
       nodes.push({ id, renderer: { type: 'card-note' }, position: { x: 0, y }, size: { width: LEAF_WIDTH, height: 'auto' },
         data: { title: card.title ?? '', text: card.text ?? '', tone: card.tone ?? 'slate' }, handles: [{ id: 'out', direction: 'out', anchor: { side: 'right' } }] });
@@ -157,10 +166,15 @@ export function logicDiagramBuild(node, { leafCardOf, result = null, word = (tex
   };
   const top = place(node, columnCount);
   if (result) {
-    nodes.push({ id: 'result', renderer: { type: 'card-note' }, position: { x: xOf(columnCount + 1), y: top.y },
-      size: { width: RESULT_WIDTH, height: 'auto' }, data: { title: result.title ?? '', text: result.text ?? '', tone: result.tone ?? 'green' },
-      handles: [{ id: 'in', direction: 'in', anchor: { side: 'left' } }] });
-    connections.push({ id: `${top.id}>result`, source: { nodeId: top.id, handleId: 'out' }, target: { nodeId: 'result', handleId: 'in' } });
+    const end = (id, said, tone, y, label) => {
+      nodes.push({ id, renderer: { type: 'card-note' }, position: { x: xOf(columnCount + 1) + (label ? ANSWER_GAP : 0), y }, size: { width: otherwise ? ANSWER_WIDTH : RESULT_WIDTH, height: 'auto' },
+        data: { title: said.title ?? '', text: said.text ?? '', tone: said.tone ?? tone }, handles: [{ id: 'in', direction: 'in', anchor: { side: 'left' } }] });
+      connections.push({ id: `${top.id}>${id}`, source: { nodeId: top.id, handleId: 'out' }, target: { nodeId: id, handleId: 'in' },
+        // turned once, so that its answer stands on the level part before the card
+        ...(label ? { label: { text: label, position: 0.77 }, route: { anchorList: [{ along: 1, x: -ANSWER_TURN, y: 0 }] } } : {}) });
+    };
+    end('result', result, 'green', otherwise ? top.y - ANSWER_RISE : top.y, otherwise ? word('Yes') : '');
+    if (otherwise) end('otherwise', otherwise, 'red', top.y + ANSWER_RISE, word('No'));
   }
   return { defaults: DEFAULTS, nodes, connections };
 }

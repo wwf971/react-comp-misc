@@ -53,7 +53,7 @@ function isPageScroller(node) {
   return node === document.scrollingElement || node === document.documentElement || node === document.body;
 }
 
-function scrollerOf(element) {
+export function scrollerOf(element) {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = window.getComputedStyle(node);
     if (/(auto|scroll|overlay)/.test(overflowY) && node.scrollHeight > node.clientHeight) return node;
@@ -61,7 +61,7 @@ function scrollerOf(element) {
   return document.scrollingElement || document.documentElement;
 }
 
-function visibleOf(scroller) {
+export function visibleOf(scroller) {
   if (isPageScroller(scroller)) return { top: 0, bottom: window.innerHeight };
   const rect = scroller.getBoundingClientRect();
   return { top: Math.max(0, rect.top), bottom: Math.min(window.innerHeight, rect.bottom) };

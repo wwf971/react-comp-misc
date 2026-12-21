@@ -155,3 +155,38 @@ export function rankMove({ idList, rankOf, movedIdList, index }) {
 	}
 	return { code: 0, data: { rankById, idList: idListNext } };
 }
+
+// a list put into an order: the ranks to write so that it stands as idList says, as few as can be.
+// The longest run of ranks that go up already keeps them; the others get ranks between.
+// -> { code: 0, data: { rankById: { [id]: rank } } } | { code: -1, message }
+export function rankArrange({ idList, rankOf }) {
+	const rankNowList = idList.map((id) => (rankIsValid(rankOf(id)) ? rankOf(id) : ''));
+	// the longest rising run: tailList[length - 1] is the index its smallest last rank stands at
+	const tailList = [];
+	const beforeList = new Array(idList.length).fill(-1);
+	rankNowList.forEach((rank, index) => {
+		if (rank === '') return;
+		let low = 0;
+		let high = tailList.length;
+		while (low < high) {
+			const middle = (low + high) >> 1;
+			if (rankCompare(rankNowList[tailList[middle]], rank) < 0) low = middle + 1;
+			else high = middle;
+		}
+		if (low > 0) beforeList[index] = tailList[low - 1];
+		tailList[low] = index;
+	});
+	const keptSet = new Set();
+	for (let index = tailList.at(-1) ?? -1; index >= 0; index = beforeList[index]) keptSet.add(index);
+	const rankById = {};
+	for (let index = 0; index < idList.length;) {
+		if (keptSet.has(index)) { index += 1; continue; }
+		let end = index;
+		while (end < idList.length && !keptSet.has(end)) end += 1;
+		const answer = rankListBetween(index > 0 ? rankNowList[index - 1] : '', end < idList.length ? rankNowList[end] : '', end - index);
+		if (answer.code !== 0) return answer;
+		answer.data.forEach((rank, order) => { rankById[idList[index + order]] = rank; });
+		index = end;
+	}
+	return { code: 0, data: { rankById } };
+}

@@ -5,7 +5,8 @@
 //   theme              light and dark follow the system (prefers-color-scheme): an app in its own window
 //   themeOfMode(mode)  the theme of one mode, 'light' or 'dark', made once: a page that has its own switch
 //                      (a react-doc page sets the class "dark" on its root element: pageModeGet,
-//                      usePageMode follow it); the desk (desk/DeskShell.jsx) is drawn so
+//                      usePageMode follow it); the desk (desk/DeskShell.jsx) is drawn so.
+//                      themeOfMode(mode, { isMenuCompact: true }): its menus compact (MENU_COMPACT)
 //
 // Both carry CSS variables (var(--mui-palette-…)), which the parts use in their styles.
 import { useEffect, useState } from 'react';
@@ -97,6 +98,19 @@ const LOOK = {
   },
 };
 
+// the menus of an app that asks for them compact (themeOfMode(mode, { isMenuCompact: true })): every menu
+// of Material UI and of the kit, a list of a Select too. An entry is one line of 24 px; `&&` comes before
+// what a menu says of its own entries. With a finger an entry stays tall enough to be hit
+const MENU_COMPACT = {
+  MuiMenu: { styleOverrides: { list: { paddingTop: 3, paddingBottom: 3 } } },
+  MuiMenuItem: { styleOverrides: { root: {
+    '&&': { minHeight: 24, padding: '2px 10px', fontSize: 13, lineHeight: 1.4, '@media (pointer: coarse)': { minHeight: 36 } },
+    '& + .MuiDivider-root': { marginTop: 3, marginBottom: 3 },
+    '& .MuiListItemIcon-root': { minWidth: 24 },
+    '& .MuiTypography-caption': { lineHeight: 1.35 },
+  } } },
+};
+
 // light and dark as the system has them
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: 'media' },
@@ -104,13 +118,17 @@ export const theme = createTheme({
   ...LOOK,
 });
 
-const themeByMode = new Map();
+const themeByKey = new Map();
 
-// the theme of one mode ('light' | 'dark'), made once
-export function themeOfMode(mode) {
+// the theme of one mode ('light' | 'dark'), with compact menus or not, made once
+export function themeOfMode(mode, { isMenuCompact = false } = {}) {
   const modeKept = mode === 'dark' ? 'dark' : 'light';
-  if (!themeByMode.has(modeKept)) themeByMode.set(modeKept, createTheme({ cssVariables: true, palette: { mode: modeKept, ...PALETTE_BY_MODE[modeKept] }, ...LOOK }));
-  return themeByMode.get(modeKept);
+  const key = `${modeKept}${isMenuCompact ? '/menuCompact' : ''}`;
+  if (!themeByKey.has(key)) {
+    const look = isMenuCompact ? { ...LOOK, components: { ...LOOK.components, ...MENU_COMPACT } } : LOOK;
+    themeByKey.set(key, createTheme({ cssVariables: true, palette: { mode: modeKept, ...PALETTE_BY_MODE[modeKept] }, ...look }));
+  }
+  return themeByKey.get(key);
 }
 
 // whether the page is drawn dark now: the class its theme switch sets on the root element

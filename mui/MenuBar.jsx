@@ -169,12 +169,17 @@ export function MenuBar({ menuList = [], label, after = null, end = null, height
 // elsewhere while it is open closes it and opens the menu of what the pointer is on then (menu-point.js:
 // one menu at a time).
 //   <PointMenu at={{ x, y } | null} itemList onClose label? />
+//   an entry may say isFocusLeft: what it does takes the focus (a field in place): it acts once the menu
+//   gave the focus back
 export function PointMenu({ at, itemList, onClose, label }) {
+  // an entry whose act opens what takes the focus (isFocusLeft: a name typed in its place) acts once the
+  // menu is gone and gave the focus back to where it was
+  const itemListShown = itemList.map((item) => (item.isFocusLeft && item.act ? { ...item, act: () => { setTimeout(item.act, 0); } } : item));
   return (
     <Popover open={Boolean(at)} onClose={onClose} anchorReference="anchorPosition" anchorPosition={at ? { top: at.y, left: at.x } : undefined}
       transitionDuration={0} slotProps={{ paper: { variant: 'outlined', sx: { boxShadow: 3 }, 'aria-label': label } }}
       onContextMenu={(event) => pointMenuRightClick(event, onClose)}>
-      {at ? <MenuPanel itemList={itemList} onDone={onClose} /> : null}
+      {at ? <MenuPanel itemList={itemListShown} onDone={onClose} /> : null}
     </Popover>
   );
 }
