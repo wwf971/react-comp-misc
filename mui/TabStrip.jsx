@@ -23,7 +23,10 @@
 // Tabs that find no room are scrolled: by the wheel, and by two arrows that appear at the right end.
 // The tab shown is always brought into sight. A tab is as wide as its name, up to a width where the
 // name ends in "…"; it keeps that width whether it is shown or not (its name is never bold by a condition).
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+//
+// A tab is drawn again only when what it shows changed (its name, its mark, whether it is the one shown):
+// with a hundred tabs open, showing another one draws two tabs, not a hundred.
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import ChevronLeftOutlined from '@mui/icons-material/ChevronLeftOutlined';
@@ -33,6 +36,44 @@ import { t } from './host.js';
 import { RenameField } from './RenameField.jsx';
 
 export const TAB_STRIP_HEIGHT = 30;
+
+// one tab of the line: values alone, and `tell(kind, id, event)` for what is done to it
+const TabItem = memo(function TabItem({ id, label, title, isMarked, Icon: TabIcon, isActive, isRenaming, isDragged, dropEdge, isDraggable, isClosable, closeLabel, tell }) {
+  return (
+    <Box role="tab" data-tab-id={id} aria-selected={isActive} tabIndex={isActive ? 0 : -1} title={isRenaming ? undefined : title ?? label}
+      draggable={isDraggable && !isRenaming}
+      onDragStart={(event) => tell('dragStart', id, event)}
+      onDragEnd={(event) => tell('dragEnd', id, event)}
+      onMouseDown={(event) => tell('mouseDown', id, event)}
+      onAuxClick={(event) => tell('auxClick', id, event)}
+      onContextMenu={(event) => tell('contextMenu', id, event)}
+      onDoubleClick={(event) => tell('doubleClick', id, event)}
+      onKeyDown={(event) => tell('keyDown', id, event)}
+      sx={{
+        position: 'relative', display: 'flex', alignItems: 'center', gap: '5px', flex: '0 0 auto', minWidth: 96, maxWidth: 260, pl: 1, pr: '4px', cursor: 'default', fontSize: 13,
+        borderRight: 1, borderColor: 'divider', color: isActive ? 'text.primary' : 'text.secondary',
+        bgcolor: isActive ? 'background.paper' : 'transparent', opacity: isDragged ? 0.5 : 1,
+        '&:hover': { bgcolor: isActive ? 'background.paper' : 'action.hover' },
+        '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 },
+        // the tab shown reaches the place under it: the line under the tabs is not drawn below it
+        '&::after': isActive ? { content: '""', position: 'absolute', left: 0, right: 0, bottom: -1, height: '1px', bgcolor: 'background.paper' } : undefined,
+        '&::before': dropEdge ? { content: '""', position: 'absolute', top: 3, bottom: 3, [dropEdge]: -1, width: '2px', bgcolor: 'info.main' } : undefined,
+      }}>
+      {isMarked ? <Box aria-hidden="true" sx={{ flex: 'none', width: 7, height: 7, transform: 'rotate(45deg)', bgcolor: 'error.main', borderRadius: '1px' }} /> : TabIcon ? <TabIcon sx={{ fontSize: 15, flex: 'none' }} /> : null}
+      {isRenaming
+        // as wide as the name was, wider when the name is short: what is typed is seen
+        ? <RenameField name={label ?? ''} label={t('Name')} onDone={(name) => tell('renameDone', id, name)} sx={{ minWidth: 150, mr: 0, fontVariantNumeric: 'tabular-nums' }} />
+        : <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{label}</Box>}
+      {isClosable ? (
+        <ButtonBase className="tab-strip-close" disableRipple tabIndex={-1} aria-label={closeLabel} title={closeLabel}
+          onMouseDown={(event) => event.stopPropagation()} onClick={(event) => tell('close', id, event)}
+          sx={{ flex: 'none', width: 20, height: 20, borderRadius: '4px', color: 'text.secondary', '&:hover': { bgcolor: 'action.selected', color: 'text.primary' } }}>
+          <CloseOutlined sx={{ fontSize: 14 }} />
+        </ButtonBase>
+      ) : null}
+    </Box>
+  );
+});
 
 export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, onReorder, onRename, renameAskId = '', onRenameEnd, after = null, end = null, label, closeLabel, sx }) {
   const scroller = useRef(null);
@@ -83,6 +124,30 @@ export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, 
     return elementList.length;
   };
 
+  // what a tab tells, by one function that stays the same while the tabs are drawn again and again: a tab
+  // is given values alone, so it is drawn again only when one of them changed
+  const told = useRef(null);
+  told.current = (kind, id, event) => {
+    const index = tabList.findIndex((tab) => tab.id === id);
+    const tab = tabList[index];
+    if (!tab) return;
+    const isRenaming = id === renameId;
+    if (kind === 'dragStart') { dragIdSet(id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', tab.label ?? ''); }
+    if (kind === 'dragEnd') { dragIdSet(''); dropIndexSet(-1); }
+    if (kind === 'mouseDown') { if (event.button === 0) onActivate?.(id); if (event.button === 1 && onClose) event.preventDefault(); }
+    if (kind === 'auxClick' && event.button === 1 && onClose && !isRenaming) { event.preventDefault(); onClose(id); }
+    if (kind === 'contextMenu' && onMenu && !isRenaming) { event.preventDefault(); event.stopPropagation(); onMenu(id, { x: event.clientX, y: event.clientY }); }
+    if (kind === 'doubleClick' && onRename && !isRenaming && !event.target.closest?.('.tab-strip-close')) renameIdSet(id);
+    if (kind === 'keyDown' && !isRenaming) {
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      const next = step ? tabList[index + step] : null;
+      if (next) { onActivate?.(next.id); event.currentTarget.parentElement?.children[index + step]?.focus(); }
+    }
+    if (kind === 'close') { event.stopPropagation(); onClose(id); }
+    if (kind === 'renameDone') renameDone(tab, event);
+  };
+  const tell = useCallback((kind, id, event) => told.current(kind, id, event), []);
+
   return (
     <Box role="tablist" aria-label={label} sx={{ display: 'flex', alignItems: 'stretch', height: TAB_STRIP_HEIGHT, flex: 'none', minWidth: 0, userSelect: 'none', borderBottom: 1, borderColor: 'divider', ...sx }}>
       <Box ref={scroller}
@@ -101,50 +166,13 @@ export function TabStrip({ tabList = [], activeId, onActivate, onClose, onMenu, 
           dropIndexSet(-1);
         }}
         sx={{ display: 'flex', alignItems: 'stretch', flex: '1 1 0', minWidth: 0, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
-        {tabList.map((tab, index) => {
-          const isActive = tab.id === activeId;
-          const isRenaming = tab.id === renameId;
-          const TabIcon = tab.Icon;
-          return (
-            <Box key={tab.id} role="tab" data-tab-id={tab.id} aria-selected={isActive} tabIndex={isActive ? 0 : -1} title={isRenaming ? undefined : tab.title ?? tab.label}
-              draggable={Boolean(onReorder) && !isRenaming}
-              onDragStart={(event) => { dragIdSet(tab.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', tab.label ?? ''); }}
-              onDragEnd={() => { dragIdSet(''); dropIndexSet(-1); }}
-              onMouseDown={(event) => { if (event.button === 0) onActivate?.(tab.id); if (event.button === 1 && onClose) event.preventDefault(); }}
-              onAuxClick={(event) => { if (event.button === 1 && onClose && !isRenaming) { event.preventDefault(); onClose(tab.id); } }}
-              onContextMenu={(event) => { if (onMenu && !isRenaming) { event.preventDefault(); event.stopPropagation(); onMenu(tab.id, { x: event.clientX, y: event.clientY }); } }}
-              onDoubleClick={(event) => { if (onRename && !isRenaming && !event.target.closest?.('.tab-strip-close')) renameIdSet(tab.id); }}
-              onKeyDown={(event) => {
-                if (isRenaming) return;
-                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-                const next = step ? tabList[index + step] : null;
-                if (next) { onActivate?.(next.id); event.currentTarget.parentElement?.children[index + step]?.focus(); }
-              }}
-              sx={{
-                position: 'relative', display: 'flex', alignItems: 'center', gap: '5px', flex: '0 0 auto', minWidth: 96, maxWidth: 260, pl: 1, pr: '4px', cursor: 'default', fontSize: 13,
-                borderRight: 1, borderColor: 'divider', color: isActive ? 'text.primary' : 'text.secondary',
-                bgcolor: isActive ? 'background.paper' : 'transparent', opacity: dragId === tab.id ? 0.5 : 1,
-                '&:hover': { bgcolor: isActive ? 'background.paper' : 'action.hover' },
-                '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 },
-                // the tab shown reaches the place under it: the line under the tabs is not drawn below it
-                '&::after': isActive ? { content: '""', position: 'absolute', left: 0, right: 0, bottom: -1, height: '1px', bgcolor: 'background.paper' } : undefined,
-                '&::before': dropIndex === index || (dropIndex === tabList.length && index === tabList.length - 1) ? { content: '""', position: 'absolute', top: 3, bottom: 3, [dropIndex === index ? 'left' : 'right']: -1, width: '2px', bgcolor: 'info.main' } : undefined,
-              }}>
-              {tab.isMarked ? <Box aria-hidden="true" sx={{ flex: 'none', width: 7, height: 7, transform: 'rotate(45deg)', bgcolor: 'error.main', borderRadius: '1px' }} /> : TabIcon ? <TabIcon sx={{ fontSize: 15, flex: 'none' }} /> : null}
-              {isRenaming
-                // as wide as the name was, wider when the name is short: what is typed is seen
-                ? <RenameField name={tab.label ?? ''} label={t('Name')} onDone={(name) => renameDone(tab, name)} sx={{ minWidth: 150, mr: 0, fontVariantNumeric: 'tabular-nums' }} />
-                : <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{tab.label}</Box>}
-              {onClose ? (
-                <ButtonBase className="tab-strip-close" disableRipple tabIndex={-1} aria-label={closeLabel ?? t('Close')} title={closeLabel ?? t('Close')}
-                  onMouseDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onClose(tab.id); }}
-                  sx={{ flex: 'none', width: 20, height: 20, borderRadius: '4px', color: 'text.secondary', '&:hover': { bgcolor: 'action.selected', color: 'text.primary' } }}>
-                  <CloseOutlined sx={{ fontSize: 14 }} />
-                </ButtonBase>
-              ) : null}
-            </Box>
-          );
-        })}
+        {tabList.map((tab, index) => (
+          <TabItem key={tab.id} id={tab.id} label={tab.label} title={tab.title} isMarked={Boolean(tab.isMarked)} Icon={tab.Icon}
+            isActive={tab.id === activeId} isRenaming={tab.id === renameId} isDragged={dragId === tab.id}
+            // where a dragged tab would be put, marked at an edge of this one
+            dropEdge={dropIndex === index ? 'left' : dropIndex === tabList.length && index === tabList.length - 1 ? 'right' : ''}
+            isDraggable={Boolean(onReorder)} isClosable={Boolean(onClose)} closeLabel={closeLabel ?? t('Close')} tell={tell} />
+        ))}
         {after ? <Box sx={{ display: 'flex', alignItems: 'center', flex: 'none', px: '4px' }}>{after}</Box> : null}
       </Box>
       {isOverflow ? (

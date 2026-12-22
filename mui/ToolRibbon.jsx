@@ -9,7 +9,7 @@
 //                { kind: 'divider' }
 //              Icon: a component drawn at 26px (an icon of @mui/icons-material, or the caller's own);
 //              color: the color of the icon (a palette word or a CSS color); isPressed: a mode that is on;
-//              badge: a count on the corner of the icon (what waits there), none when 0;
+//              badge: a count on the corner of the icon (what waits there), none when 0, or a short word (5 s);
 //              menuList [{ id, label, keyLabel?, Icon?, isChecked?, isDisabled?, act() } | { kind: 'divider' }]:
 //              a small arrow beside the button opens them (the button itself still runs act; with no act
 //              the whole button opens the menu)
@@ -71,7 +71,7 @@ function RibbonButton({ item, isHidden }) {
       sx={{ ...face, flexDirection: 'column', justifyContent: 'center', gap: '1px', minWidth: 54, height: TOOL_RIBBON_HEIGHT - 8, px: 0.75, ...(hasMenu && !isMenuOnly ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : {}) }}>
       <Box sx={{ display: 'flex', alignItems: 'center', height: 28, color: item.isDisabled ? 'text.disabled' : colorOf(item.color), '& svg': { fontSize: 26 } }}>
         {ItemIcon && item.badge
-          ? <Badge badgeContent={item.badge} max={99} color="info" sx={{ '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16, px: '4px', fontVariantNumeric: 'tabular-nums' } }}><ItemIcon /></Badge>
+          ? <Badge badgeContent={item.badge} max={99} color="info" sx={{ '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16, px: '4px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }}><ItemIcon /></Badge>
           : ItemIcon ? <ItemIcon /> : null}
         {isMenuOnly ? <ArrowDropDownOutlined sx={{ fontSize: '16px !important', ml: '-2px', mr: '-6px', color: 'text.secondary' }} /> : null}
       </Box>
