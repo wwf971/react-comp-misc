@@ -11,6 +11,7 @@ import ButtonGroup from '@mui/material/ButtonGroup';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
+import { alpha } from '@mui/material/styles';
 import Divider from '@mui/material/Divider';
 import InputAdornment from '@mui/material/InputAdornment';
 import LinearProgress from '@mui/material/LinearProgress';
@@ -35,6 +36,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import CloseFullscreenOutlined from '@mui/icons-material/CloseFullscreenOutlined';
+import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import OpenInFullOutlined from '@mui/icons-material/OpenInFullOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
@@ -258,24 +260,47 @@ export function StatusChip({ status, label, color }) {
 //   itemList     [{ id, label, count?, color?, hint? }]   color: a color of the theme (warning.main)
 //   chosenList   the ids chosen ([]: every kind)     onChange(chosenList)
 //   allLabel, allCount, allHint   the chip of every kind
-export function FilterChipSet({ itemList, chosenList, onChange, allLabel = 'All', allCount, allHint, label }) {
-  const chosen = new Set(chosenList ?? []);
-  const chipOf = (key, word, count, color, hint, isChosen, onClick) => (
-    <Chip key={key} size="small" clickable onClick={onClick} aria-pressed={isChosen} title={hint || undefined} variant={isChosen ? 'filled' : 'outlined'}
-      sx={{ height: 24, borderColor: isChosen ? 'text.primary' : 'divider', bgcolor: isChosen ? 'action.selected' : 'transparent', '& .MuiChip-label': { px: 1 } }}
+//
+// A chip chosen is told from one that is not at a glance: ticked, edged and tinted in the primary color
+// of the theme, its word bold; one not chosen is paler until the pointer is on it.
+// FilterChip is one such chip alone, for a set with rules of its own (one at least to be chosen):
+//   label, count?, color?, hint?   as an item of the set     isChosen, onClick
+export function FilterChip({ label, count, color, hint, isChosen = false, onClick }) {
+  return (
+    <Chip size="small" clickable onClick={onClick} aria-pressed={isChosen} title={hint || undefined} variant={isChosen ? 'filled' : 'outlined'}
+      icon={isChosen ? <CheckOutlined /> : undefined}
+      sx={(theme) => {
+        const tint = (more) => alpha(theme.palette.primary.main, (theme.palette.mode === 'dark' ? 0.2 : 0.12) + more);
+        return {
+          height: 24,
+          border: 1,
+          borderColor: isChosen ? 'primary.main' : 'divider',
+          bgcolor: isChosen ? tint(0) : 'transparent',
+          opacity: isChosen ? 1 : 0.72,
+          '&:hover': { opacity: 1, bgcolor: isChosen ? tint(0.07) : 'action.hover' },
+          '& .MuiChip-label': { px: 1, fontWeight: isChosen ? 600 : 400 },
+          '& .MuiChip-icon': { fontSize: 14, color: 'primary.main', ml: '6px', mr: '-4px' },
+        };
+      }}
       label={(
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'baseline', gap: 0.75 }}>
-          <span>{t(word)}</span>
+          <span>{t(label)}</span>
           {count !== undefined && <Box component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: count ? color ?? 'text.primary' : 'text.disabled' }}>{count}</Box>}
         </Box>
       )} />
   );
+}
+
+export function FilterChipSet({ itemList, chosenList, onChange, allLabel = 'All', allCount, allHint, label }) {
+  const chosen = new Set(chosenList ?? []);
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
       {label && <Typography variant="caption" color="text.secondary" sx={{ mr: 0.25 }}>{t(label)}</Typography>}
-      {chipOf('*', allLabel, allCount, 'text.primary', allHint, chosen.size === 0, () => onChange([]))}
-      {itemList.map((item) => chipOf(item.id, item.label, item.count, item.color, item.hint, chosen.has(item.id),
-        () => onChange(itemList.map((one) => one.id).filter((id) => (id === item.id ? !chosen.has(id) : chosen.has(id))))))}
+      <FilterChip label={allLabel} count={allCount} color="text.primary" hint={allHint} isChosen={chosen.size === 0} onClick={() => onChange([])} />
+      {itemList.map((item) => (
+        <FilterChip key={item.id} label={item.label} count={item.count} color={item.color} hint={item.hint} isChosen={chosen.has(item.id)}
+          onClick={() => onChange(itemList.map((one) => one.id).filter((id) => (id === item.id ? !chosen.has(id) : chosen.has(id))))} />
+      ))}
     </Box>
   );
 }
