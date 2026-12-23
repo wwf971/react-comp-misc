@@ -257,15 +257,32 @@ export function StatusChip({ status, label, color }) {
 // chip each, its word and how many there are, the number in the color of the kind when it is not zero;
 // a click takes a kind in or out. None chosen is every kind: the first chip, All, chosen then (a click
 // on it chooses none again). Small, in one line that wraps: a filter, never a figure.
-//   itemList     [{ id, label, count?, color?, hint? }]   color: a color of the theme (warning.main)
+//   itemList     [{ id, label, count?, color?, hint?, disabledWhy? }]   color: a color of the theme (warning.main)
+//                disabledWhy: a chip that only says its count (what it stands for is not listed here): drawn
+//                dashed, never chosen, saying why under the pointer
 //   chosenList   the ids chosen ([]: every kind)     onChange(chosenList)
 //   allLabel, allCount, allHint   the chip of every kind
 //
 // A chip chosen is told from one that is not at a glance: ticked, edged and tinted in the primary color
 // of the theme, its word bold; one not chosen is paler until the pointer is on it.
 // FilterChip is one such chip alone, for a set with rules of its own (one at least to be chosen):
-//   label, count?, color?, hint?   as an item of the set     isChosen, onClick
-export function FilterChip({ label, count, color, hint, isChosen = false, onClick }) {
+//   label, count?, color?, hint?, disabledWhy?   as an item of the set     isChosen, onClick
+export function FilterChip({ label, count, color, hint, isChosen = false, onClick, disabledWhy = '' }) {
+  // a chip that only says its count (what it stands for is not listed here): never chosen, drawn dashed, saying why
+  if (disabledWhy) {
+    return (
+      <WhyDisabled why={disabledWhy}>
+        <Chip size="small" variant="outlined" aria-disabled="true"
+          sx={{ height: 24, border: 1, borderStyle: 'dashed', borderColor: 'divider', bgcolor: 'transparent', opacity: 0.72, '& .MuiChip-label': { px: 1 } }}
+          label={(
+            <Box component="span" sx={{ display: 'inline-flex', alignItems: 'baseline', gap: 0.75 }}>
+              <span>{t(label)}</span>
+              {count !== undefined && <Box component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: count ? color ?? 'text.primary' : 'text.disabled' }}>{count}</Box>}
+            </Box>
+          )} />
+      </WhyDisabled>
+    );
+  }
   return (
     <Chip size="small" clickable onClick={onClick} aria-pressed={isChosen} title={hint || undefined} variant={isChosen ? 'filled' : 'outlined'}
       icon={isChosen ? <CheckOutlined /> : undefined}
@@ -298,8 +315,8 @@ export function FilterChipSet({ itemList, chosenList, onChange, allLabel = 'All'
       {label && <Typography variant="caption" color="text.secondary" sx={{ mr: 0.25 }}>{t(label)}</Typography>}
       <FilterChip label={allLabel} count={allCount} color="text.primary" hint={allHint} isChosen={chosen.size === 0} onClick={() => onChange([])} />
       {itemList.map((item) => (
-        <FilterChip key={item.id} label={item.label} count={item.count} color={item.color} hint={item.hint} isChosen={chosen.has(item.id)}
-          onClick={() => onChange(itemList.map((one) => one.id).filter((id) => (id === item.id ? !chosen.has(id) : chosen.has(id))))} />
+        <FilterChip key={item.id} label={item.label} count={item.count} color={item.color} hint={item.hint} isChosen={chosen.has(item.id)} disabledWhy={item.disabledWhy}
+          onClick={() => onChange(itemList.filter((one) => !one.disabledWhy).map((one) => one.id).filter((id) => (id === item.id ? !chosen.has(id) : chosen.has(id))))} />
       ))}
     </Box>
   );
